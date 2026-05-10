@@ -36,10 +36,10 @@ class Patient extends Person implements Queueable {
     @Override String getRole() { return "Patient"; }
     @Override public void joinQueue(int number) { this.queueNumber = number; }
     @Override public int getQueueNumber() { return queueNumber; }
-    
+
     public String getComplaint() { return complaint; }
     public void setTimestamp(String ts) { this.timestamp = ts; }
-    
+
     @Override
     public String toString() {
         return queueNumber + " | " + name + " | " + age + " | " + complaint + " | " + timestamp;
@@ -53,7 +53,7 @@ class Doctor extends Person {
         this.specialization = specialization;
     }
     @Override String getRole() { return "Doctor (" + specialization + ")"; }
-    
+
     @Override
     void displayInfo() {
         super.displayInfo();
@@ -85,6 +85,7 @@ class QueueManager {
         if (queue.isEmpty()) return "Queue is currently empty.";
         StringBuilder sb = new StringBuilder("\n--- CURRENT QUEUE ---\n");
         for (Patient p : queue) sb.append(p.toString()).append("\n");
+        sb.append("END_OF_LIST");
         return sb.toString();
     }
 
@@ -105,16 +106,28 @@ class QueueManager {
             String line;
             while ((line = br.readLine()) != null) {
                 String[] parts = line.split(" \\| ");
-                if (parts.length >= 1) {
+                if (parts.length >= 5) {
                     try {
                         int num = Integer.parseInt(parts[0].trim());
+                        String name = parts[1].trim();
+                        int age = Integer.parseInt(parts[2].trim());
+                        String complaint = parts[3].trim();
+                        String ts = parts[4].trim();
+
+                        Patient p = new Patient(name, age, complaint);
+                        p.joinQueue(num);
+                        p.setTimestamp(ts);
+                        queue.add(p);
+
                         if (num > lastNumber) lastNumber = num;
                     } catch (NumberFormatException e) {
-                        // Skip header or invalid lines
+                        if (!line.trim().isEmpty()) {
+                            System.err.println("[DEBUG] Skipping malformed record: " + line);
+                        }
                     }
                 }
             }
-            System.out.println("[SERVER] Records loaded. Last Queue ID: " + lastNumber);
+            System.out.println("[SERVER] Records loaded. Count: " + queue.size() + ", Last ID: " + lastNumber);
         } catch (IOException e) {
             System.err.println("[ERROR] Load Failure: " + e.getMessage());
         }
@@ -128,16 +141,20 @@ class ClientHandler implements Runnable {
     public ClientHandler(Socket s, QueueManager qm) { this.socket = s; this.qm = qm; }
 
     @Override
-    public void run() {
+    public void run() {                                          // ← only ONE run() here
         try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
-            
+
             String request;
             while ((request = in.readLine()) != null) {
-                if (request.startsWith("REGISTER")) {
-                    String[] d = request.substring(9).split("\\|");
-                    int qNo = qm.register(d[0], Integer.parseInt(d[1]), d[2]);
-                    out.println("SUCCESS:" + qNo);
+                if (request.startsWith("REGISTER:")) {          // ← matched "REGISTER:" consistently
+                    try {
+                        String[] d = request.substring(9).split("\\|");
+                        int qNo = qm.register(d[0], Integer.parseInt(d[1].trim()), d[2]);
+                        out.println("SUCCESS:" + qNo);
+                    } catch (Exception e) {
+                        out.println("ERROR:Invalid registration data.");
+                    }
                 } else if (request.equals("VIEW")) {
                     out.println(qm.getQueueList());
                 } else if (request.equals("EXIT")) {
@@ -149,17 +166,48 @@ class ClientHandler implements Runnable {
         } finally {
             try { socket.close(); } catch (IOException e) {}
         }
+    }                                                            // ← closing brace for run()
+}                                                                // ← closing brace for ClientHandler
+
+// // ==========================================
+// // UDP STATUS SERVER
+// // ==========================================
+
+class UDPServer implements Runnable {
+    @Override
+    public void run() {
+        try (DatagramSocket socket = new DatagramSocket(9091)) {
+            byte[] buffer = new byte[256];
+            while (true) {
+                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                socket.receive(packet);
+                String message = new String(packet.getData(), 0, packet.getLength());
+                if (message.equals("PING")) {
+                    byte[] response = "LIFEPOINT_SERVER_ALIVE".getBytes();
+                    DatagramPacket reply = new DatagramPacket(
+                        response, response.length, packet.getAddress(), packet.getPort()
+                    );
+                    socket.send(reply);
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("[UDP ERROR] " + e.getMessage());
+        }
     }
 }
 
 public class Server {
     public static void main(String[] args) {
         QueueManager qm = new QueueManager();
+
+        new Thread(new UDPServer()).start();
+        System.out.println("[UDP] Status listener started on port 9091");
+
         try (ServerSocket serverSocket = new ServerSocket(9090)) {
-            System.out.println("[SERVER] Lifepoint Hospital Server started on port 9090");
+            System.out.println("[TCP] Lifepoint Hospital Server started on port 9090");
             while (true) {
                 Socket client = serverSocket.accept();
-                System.out.println("[SERVER] Client connected: " + client.getInetAddress());
+                System.out.println("[TCP] Client connected: " + client.getInetAddress());
                 new Thread(new ClientHandler(client, qm)).start();
             }
         } catch (IOException e) {
