@@ -11,15 +11,16 @@ public class Client {
              Scanner sc = new Scanner(System.in)) {
 
             while (true) {
-                System.out.println("\n===================================");
-                System.out.println("     LIFEPOINT HOSPITAL QUEUE");
-                System.out.println("===================================");
-                System.out.println("[1] Register as Patient");
-                System.out.println("[2] View Current Queue");
-                System.out.println("[3] Check Server Status (UDP)");
-                System.out.println("[4] Get Daily Health Tip (HTTP)");
-                System.out.println("[5] Exit");
-                System.out.print("> ");
+                System.out.println("\n+-----------------------------------+");
+                System.out.println("|     LIFEPOINT HOSPITAL QUEUE      |");
+                System.out.println("+-----------------------------------+");
+                System.out.println("| [1] Register as Patient           |");
+                System.out.println("| [2] View Current Queue            |");
+                System.out.println("| [3] Check Server Status (UDP)     |");
+                System.out.println("| [4] Get Daily Health Tip (HTTP)   |");
+                System.out.println("| [5] Exit                          |");
+                System.out.println("+-----------------------------------+");
+                System.out.print("  Selection > ");
                 
                 String choice = sc.nextLine();
                 if (choice.equals("1")) {
@@ -30,11 +31,16 @@ public class Client {
                     out.println("REGISTER:" + name + "|" + age + "|" + complaint);
                     String resp = in.readLine();
                     if (resp != null && resp.startsWith("SUCCESS")) {
-                        System.out.println("\n[SERVER RESPONSE]: Registration successful!");
-                        System.out.println("Your queue number is #" + resp.split(":")[1]);
-                        System.out.println("Please wait for your turn.");
+                        String qNum = resp.split(":")[1];
+                        System.out.println("\n+-----------------------------------+");
+                        System.out.println("|      REGISTRATION SUCCESSFUL      |");
+                        System.out.println("+-----------------------------------+");
+                        System.out.println("  Your Queue Number: #" + qNum);
+                        System.out.println("  Please wait for your name to be");
+                        System.out.println("  called. Thank you!");
+                        System.out.println("+-----------------------------------+");
                     } else if (resp != null && resp.startsWith("ERROR")) {
-                        System.err.println("\n[SERVER RESPONSE]: " + resp);
+                        System.out.println("\n[!] ERROR: " + resp.split(":")[1]);
                     }
                 } else if (choice.equals("2")) {
                     out.println("VIEW");
@@ -71,7 +77,7 @@ public class Client {
             InetAddress address = InetAddress.getByName("localhost");
             DatagramPacket packet = new DatagramPacket(buffer, buffer.length, address, 9091);
             
-            System.out.println("[UDP] Sending ping to server...");
+            System.out.println("\n[UDP] Pinging server...");
             socket.send(packet);
 
             byte[] responseBuffer = new byte[256];
@@ -79,7 +85,7 @@ public class Client {
             socket.receive(responsePacket);
             
             String response = new String(responsePacket.getData(), 0, responsePacket.getLength());
-            System.out.println("[UDP RESPONSE]: " + response);
+            System.out.println(">>> STATUS: " + response);
         } catch (SocketTimeoutException e) {
             System.err.println("[UDP ERROR]: Server is not responding (Timed out).");
         } catch (IOException e) {
@@ -100,9 +106,13 @@ public class Client {
 
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
                 String response = reader.readLine();
-                // Simple parsing (since we avoid heavy JSON libraries for basic assignments)
-                String advice = response.split("\"advice\":\"")[1].split("\"")[0];
-                System.out.println("\n[HEALTH TIP]: " + advice);
+                // More robust parsing to handle spaces: "advice": "..." or "advice":"..."
+                String advice = response.split("\"advice\":")[1].split("\"")[1];
+                System.out.println("\n+-----------------------------------+");
+                System.out.println("|        DAILY HEALTH ADVICE        |");
+                System.out.println("+-----------------------------------+");
+                System.out.println("  \"" + advice + "\"");
+                System.out.println("+-----------------------------------+");
             }
         } catch (Exception e) {
             System.err.println("[HTTP ERROR]: Could not fetch tip. " + e.getMessage());

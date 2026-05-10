@@ -82,9 +82,16 @@ class QueueManager {
     }
 
     public synchronized String getQueueList() {
-        if (queue.isEmpty()) return "Queue is currently empty.";
-        StringBuilder sb = new StringBuilder("\n--- CURRENT QUEUE ---\n");
-        for (Patient p : queue) sb.append(p.toString()).append("\n");
+        if (queue.isEmpty()) return "\n[!] Queue is currently empty.";
+        StringBuilder sb = new StringBuilder("\n+-----+----------------------+-----+---------------------------+\n");
+        sb.append(String.format("| %-3s | %-20s | %-3s | %-25s |\n", "NO", "NAME", "AGE", "COMPLAINT"));
+        sb.append("+-----+----------------------+-----+---------------------------+\n");
+        for (Patient p : queue) {
+            String[] parts = p.toString().split(" \\| ");
+            sb.append(String.format("| %-3s | %-20s | %-3s | %-25s |\n", 
+                parts[0], parts[1], parts[2], parts[3]));
+        }
+        sb.append("+-----+----------------------+-----+---------------------------+\n");
         sb.append("END_OF_LIST");
         return sb.toString();
     }
@@ -198,16 +205,21 @@ class UDPServer implements Runnable {
 
 public class Server {
     public static void main(String[] args) {
+        System.out.println("+---------------------------------------+");
+        System.out.println("|      LIFEPOINT HOSPITAL SERVER        |");
+        System.out.println("+---------------------------------------+");
+        
         QueueManager qm = new QueueManager();
 
         new Thread(new UDPServer()).start();
-        System.out.println("[UDP] Status listener started on port 9091");
+        System.out.println("[UDP] Service active on port 9091");
 
         try (ServerSocket serverSocket = new ServerSocket(9090)) {
-            System.out.println("[TCP] Lifepoint Hospital Server started on port 9090");
+            System.out.println("[TCP] Service active on port 9090");
+            System.out.println(">>> Waiting for patients...\n");
             while (true) {
                 Socket client = serverSocket.accept();
-                System.out.println("[TCP] Client connected: " + client.getInetAddress());
+                System.out.println("[TCP] Connection from " + client.getInetAddress());
                 new Thread(new ClientHandler(client, qm)).start();
             }
         } catch (IOException e) {
