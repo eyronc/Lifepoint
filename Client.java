@@ -14,7 +14,7 @@ public class Client {
                 System.out.println("\n+-----------------------------------+");
                 System.out.println("|     LIFEPOINT HOSPITAL QUEUE      |");
                 System.out.println("+-----------------------------------+");
-                System.out.println("| [1] Register as Patient           |");
+                System.out.println("| [1] Make an appointment           |");
                 System.out.println("| [2] View Current Queue            |");
                 System.out.println("| [3] Check Server Status (UDP)     |");
                 System.out.println("| [4] Get Daily Health Tip (HTTP)   |");
