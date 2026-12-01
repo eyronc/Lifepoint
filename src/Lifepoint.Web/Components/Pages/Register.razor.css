@@ -1,0 +1,254 @@
+/* Patient self-registration. Layout follows the Figma "Register" frame: forest form panel on the left,
+   jade welcome panel on the right. Fields were adapted from the old HR design to patient sign-up. */
+
+.register-page {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.register-form-panel {
+    display: flex;
+    justify-content: center;
+    padding: 3rem 1.5rem;
+    background: var(--lp-forest);
+    color: var(--lp-white);
+}
+
+.register-form-column {
+    width: min(25rem, 100%);
+}
+
+.register-logo-link {
+    display: inline-block;
+    border-radius: 6px;
+}
+
+.register-logo {
+    display: block;
+    width: 13.5rem;
+    height: auto;
+}
+
+.register-title {
+    margin: 1.75rem 0 1.25rem;
+    font-size: 1.75rem;
+    font-weight: 600;
+}
+
+::deep .register-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.register-field {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 3.25rem;
+    margin-top: 0.875rem;
+    padding: 0.35rem 0.75rem;
+    box-sizing: border-box;
+    border: 1px solid var(--lp-mint);
+    border-radius: 4px;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.register-field:first-of-type {
+    margin-top: 0;
+}
+
+.register-field:focus-within {
+    border-color: var(--lp-white);
+    box-shadow: 0 0 0 3px rgb(209 250 229 / 0.35);
+}
+
+.register-field label {
+    color: var(--lp-mint);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+::deep .register-field input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.15rem 0 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--lp-white);
+    color-scheme: dark;                  /* white date-picker icon on the forest panel */
+    font: 300 1rem/1.25rem var(--lp-font-input);
+}
+
+.register-field--secret {
+    padding-right: 2.75rem;
+}
+
+.register-reveal {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--lp-mint);
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.register-reveal svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.register-reveal[aria-pressed="true"] {
+    color: var(--lp-white);
+    background: rgb(255 255 255 / 0.12);
+}
+
+.register-hint {
+    margin: 0.35rem 0 0;
+    color: var(--lp-mint);
+    font-size: 0.75rem;
+    opacity: 0.85;
+}
+
+::deep .register-field__error {
+    margin: 0.35rem 0 0;
+    color: var(--lp-danger-on-dark);
+    font-size: 0.8125rem;
+}
+
+.register-error {
+    margin: 0 0 1rem;
+    padding: 0.6rem 0.75rem 0.6rem 1.75rem;
+    border-left: 3px solid var(--lp-danger-on-dark);
+    border-radius: 2px;
+    background: rgb(0 0 0 / 0.2);
+    color: var(--lp-danger-on-dark);
+    font-size: 0.875rem;
+}
+
+.register-switch {
+    margin: 2rem 0 0;
+    color: var(--lp-mint);
+    text-align: center;
+}
+
+.register-switch a {
+    margin-left: 0.25rem;
+    color: var(--lp-white);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.register-switch a:hover {
+    text-decoration: underline;
+}
+
+.register-button {
+    align-self: center;
+    min-width: 8.5rem;
+    height: 2.75rem;
+    margin-top: 1.25rem;
+    padding: 0 2rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--lp-white);
+    box-shadow: 0 4px 4px rgb(0 0 0 / 0.3);
+    color: var(--lp-forest);
+    font: 600 1rem/1 var(--lp-font);
+    cursor: pointer;
+    transition: background-color 120ms ease;
+}
+
+.register-button:hover {
+    background: var(--lp-mint);
+}
+
+.register-button:focus-visible,
+.register-reveal:focus-visible,
+.register-switch a:focus-visible,
+.register-logo-link:focus-visible {
+    outline: 2px solid var(--lp-white);
+    outline-offset: 2px;
+}
+
+.register-welcome {
+    display: flex;
+    align-items: center;
+    padding: 3rem clamp(1.5rem, 5vw, 4rem);
+    background: var(--lp-jade);
+    color: var(--lp-white);
+}
+
+.register-welcome__inner {
+    max-width: 32rem;
+}
+
+.register-welcome h2 {
+    margin: 0;
+    font-size: clamp(2rem, 3.2vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.register-welcome__lead {
+    margin: 1.5rem 0 2rem;
+    font-size: 1.125rem;
+    line-height: 1.5;
+}
+
+.register-features {
+    display: grid;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.register-features li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+
+.register-features svg {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (max-width: 56rem) {
+    .register-page {
+        grid-template-columns: 1fr;
+    }
+
+    .register-form-panel {
+        padding: 2rem 1rem 2.5rem;
+    }
+
+    .register-welcome {
+        padding: 2.5rem 1rem;
+    }
+}

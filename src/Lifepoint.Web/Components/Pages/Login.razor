@@ -12,7 +12,7 @@
 <main class="login-page">
     <section class="login-card" aria-labelledby="login-title">
         <h1 id="login-title" class="visually-hidden">Sign in to Lifepoint Medical Center</h1>
-        <img class="login-logo" src="images/lifepoint-logo.svg" alt="Lifepoint Medical Center" />
+        <img class="login-logo" src="images/lifepoint-logo.png" alt="Lifepoint Medical Center" />
 
         <EditForm Model="Input" FormName="login" OnValidSubmit="LoginAsync" method="post" class="login-form" novalidate>
             <FluentValidationValidator />
@@ -21,11 +21,15 @@
             {
                 <p class="login-error" role="alert">@_error</p>
             }
+            else if (Registered == 1)
+            {
+                <p class="login-notice" role="status">Account created. You can sign in now.</p>
+            }
 
             <div class="login-field">
                 <label for="username" class="visually-hidden">Username</label>
                 <span class="login-field__icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M7 18c.8-2.3 2.7-3.5 5-3.5s4.2 1.2 5 3.5" /></svg>
+                    <svg viewBox="0 0 20 20"><rect x="0.5" y="0.5" width="19" height="19" /><circle cx="10" cy="5.833" r="3.333" /><path d="M16.667 17.5v-1.667a3.333 3.333 0 0 0-3.334-3.333H6.667a3.333 3.333 0 0 0-3.334 3.333V17.5" /></svg>
                 </span>
                 <InputText id="username" @bind-Value="Input.Username" placeholder="USERNAME" autocomplete="username" autocapitalize="none" spellcheck="false" />
             </div>
@@ -34,7 +38,7 @@
             <div class="login-field">
                 <label for="password" class="visually-hidden">Password</label>
                 <span class="login-field__icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><rect x="8" y="11" width="8" height="6" rx="1" /><path d="M9.5 11V9a2.5 2.5 0 0 1 5 0v2" /></svg>
+                    <svg viewBox="0 0 20 20"><rect x="0.5" y="0.5" width="19" height="19" /><rect x="4.167" y="9.167" width="11.667" height="9.167" rx="1.667" /><path d="M5.833 9.167V5.833a4.167 4.167 0 0 1 8.334 0v3.334" /></svg>
                 </span>
                 <InputText id="password" type="password" @bind-Value="Input.Password" placeholder="PASSWORD" autocomplete="current-password" />
             </div>
@@ -54,6 +58,7 @@
     [SupplyParameterFromForm] private LoginRequest Input { get; set; } = default!;
 
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery] private int? Registered { get; set; }
 
     private string? _error;
 

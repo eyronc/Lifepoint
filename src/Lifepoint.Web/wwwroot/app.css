@@ -7,14 +7,17 @@
     --lp-mint-border: #10B981;   /* surface borders */
     --lp-emerald: #10B981;       /* "Register" link, success */
     --lp-teal: #1CA4AC;          /* brand type, LOGIN text, focus */
+    --lp-jade: #3EB68A;          /* register welcome panel (Figma "Register" frame) */
     --lp-lime: #7AC143;          /* "MEDICAL CENTER" sub-brand, heartbeat accents (from brand brief; lives in the logo image) */
     --lp-ink: #000000;           /* body text, icons, input labels */
     --lp-white: #FFFFFF;
     --lp-soft-shadow: rgb(194 201 214 / 0.4);  /* #C2C9D6 @ 40% */
     --lp-danger: #B42318;
-    --lp-radius: 16px;
-    --lp-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-    --lp-font: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --lp-danger-on-dark: #FECACA;  /* error text on the forest panel */
+    --lp-radius: 25px;          /* auth card corner */
+    --lp-shadow: 0 15px 35px -5px rgb(19 23 32 / 0.05), 0 5px 15px rgb(9 11 17 / 0.05);
+    --lp-font: "Work Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --lp-font-input: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;  /* input placeholders and values */
 }
 
 html,

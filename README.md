@@ -11,7 +11,7 @@ Telemedicine and clinic appointment system written in C# on .NET 10 (LTS): a Bla
 | `src/Lifepoint.Application` | CQRS with MediatR, validation pipeline, service interfaces |
 | `src/Lifepoint.Infrastructure` | EF Core + Npgsql, ASP.NET Core Identity, JWT, Data Protection (PHI encryption), audit interceptor, migrations |
 | `src/Lifepoint.Api` | REST endpoints (`/api/auth/login`, `/api/auth/register`), JWT auth, `/health` |
-| `src/Lifepoint.Web` | Blazor Web App: `/login`, cookie session, design tokens in `wwwroot/app.css` |
+| `src/Lifepoint.Web` | Blazor Web App: `/login`, `/register`, cookie session, design tokens in `wwwroot/app.css` |
 | `src/Lifepoint.Shared` | DTOs and FluentValidation validators, used by both Web and API |
 | `tests/Lifepoint.UnitTests` | xUnit + NSubstitute + FluentAssertions |
 | `tests/Lifepoint.IntegrationTests` | Against local PostgreSQL (throwaway database per run): double-booking constraints, encryption, audit |
@@ -61,7 +61,7 @@ The Aspire dashboard opens at http://localhost:15100 and starts the API, then We
    dotnet run --project src/Lifepoint.Api --launch-profile http   # http://localhost:5164
    dotnet run --project src/Lifepoint.Web --launch-profile http   # http://localhost:5254
    ```
-2. Create a patient account, then sign in at `/login`. The register page isn't built yet, so call the API directly:
+2. Create a patient account at http://localhost:5254/register, then sign in at `/login`. Or call the API directly:
    ```bash
    curl -X POST http://localhost:5164/api/auth/register -H "Content-Type: application/json" \
      -d '{"fullName":"Test Patient","username":"patient1","email":"p1@example.com","dateOfBirth":"1990-01-01","password":"Str0ngPassword","confirmPassword":"Str0ngPassword"}'
@@ -91,7 +91,7 @@ dotnet test tests/Lifepoint.IntegrationTests   # needs local PostgreSQL + the us
 
 ## Design system
 
-The colours come from the Figma file "Lifepoint", frame "Lifepoint - Login", and live as CSS variables in `src/Lifepoint.Web/wwwroot/app.css`. New screens must use the `--lp-*` variables rather than hard-coded hex values.
+The colours come from the Figma file "Lifepoint" (frames "Lifepoint - Login" and "Register") and live as CSS variables in `src/Lifepoint.Web/wwwroot/app.css`. New screens must use the `--lp-*` variables rather than hard-coded hex values. The exported login frame is kept at `docs/design/lifepoint-login.png` for side-by-side checks.
 
 | Token | Value | Use |
 |---|---|---|
@@ -100,14 +100,17 @@ The colours come from the Figma file "Lifepoint", frame "Lifepoint - Login", and
 | `--lp-mint` | `#D1FAE5` | Auth card, surfaces |
 | `--lp-teal` | `#1CA4AC` | Brand type, LOGIN label, focus ring |
 | `--lp-emerald` | `#10B981` | "Register" link, surface borders |
+| `--lp-jade` | `#3EB68A` | Register page welcome panel |
 | `--lp-lime` | `#7AC143` | "MEDICAL CENTER" sub-brand and heartbeat accents. This one comes from the brand brief, because in Figma it's inside the logo image |
-| `--lp-soft-shadow` | `#C2C9D6` at 40% | Button shadow |
+| `--lp-soft-shadow` | `#C2C9D6` at 40% | Auth card border |
+| `--lp-font` | Work Sans | All text (links, buttons, headings) |
+| `--lp-font-input` | Inter (Light 300, 14px on login) | Input placeholders and values |
+| `--lp-radius` | `25px` | Auth card corners |
 
-The login layout follows the Figma frame (1642 × 1083.5): a 450px card, 343px logo, 300 × 44px inputs, a 46px button and a 16px radius.
+The login layout follows the Figma frame (1642 × 1083.5): a 450 × 584px card, a 419px logo, 300 × 45px inputs with 1px black borders and 4px corners, a 45px button, and 20 / 43 / 11 / 34px vertical gaps.
 
-### Exports needed from Figma
+### Images
 
-These two files in `src/Lifepoint.Web/wwwroot/images/` are placeholders. Overwrite them, keeping the same file names:
-
-1. `lifepoint-logo.svg`: select the **Medical Logo** layer, then Export → **SVG**. If it's a raster image, export PNG at 2x and change the `src` in `Login.razor` and `MainLayout.razor` to `.png`.
-2. `login-bg.svg`: select the **BG** frame (the two `Vector` children), then Export → **SVG**, with "Include 'id' attribute" off. In the exported file, add `preserveAspectRatio="xMidYMid slice"` to the root `<svg>` so the waves fill any screen size.
+- `wwwroot/images/lifepoint-logo.png` is the Figma "Medical Logo" layer. Figma exports it as a PNG on a flat mint (`#D1FAE5`) background, so the background was made transparent so that the logo works on any surface (login card, top bar, browser tab icon). If you re-export the logo, either export it from Figma with a transparent background, or remove the mint the same way.
+- `wwwroot/images/lifepoint-logo-dark.png` is the Figma "med logo - dark green" layer, on a solid forest (`#065F46`) background. It is used only on the register page's forest panel.
+- `wwwroot/images/login-bg.svg` contains the two "Left Vector" / "Right Vector" wave paths from the login frame, on a forest-green rectangle, with `preserveAspectRatio="xMidYMid slice"` so the waves fill any screen size.

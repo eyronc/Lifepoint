@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1642 1084" preserveAspectRatio="xMidYMid slice">
-  <!-- Approximation of the Figma "BG" vectors. Replace this file with the real export (see README). -->
-  <rect width="1642" height="1084" fill="#E0F2FE"/>
-  <path fill="#065F46" d="M0 0H779C850 90 900 190 990 185C1080 180 1110 130 1200 150C1330 175 1460 200 1450 300C1440 390 1390 420 1380 500C1370 600 1480 720 1642 720V1084H856C800 1020 740 960 640 955C520 950 330 930 250 850C170 770 190 700 260 610C330 520 360 440 300 400C240 360 150 366 0 366Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1642 1083.5" preserveAspectRatio="xMidYMid slice">
+  <!-- Exported from the Figma frame "Lifepoint - Login" (background waves only). -->
+  <rect width="1642" height="1083.5" fill="#065F46"/>
+  <path fill="#E0F2FE" d="M607.185 943.5C742.826 930.7 835.088 1031.5 864.263 1083.5L0 1080V362H96.5294C395.42 400 345.105 551.5 282.586 622.5C246.075 672.333 180.055 792.4 208.063 874C243.074 976 437.633 959.5 607.185 943.5Z"/>
+  <path fill="#E0F2FE" d="M1034.82 140C899.174 152.8 806.912 52 777.737 0L1642 3.5V721.5H1545.47C1246.58 683.5 1296.89 532 1359.41 461C1395.93 411.167 1461.95 291.1 1433.94 209.5C1398.93 107.5 1204.37 124 1034.82 140Z"/>
 </svg>
