@@ -1,0 +1,46 @@
+using Lifepoint.Domain.Common;
+
+namespace Lifepoint.Domain.Entities;
+
+public sealed class DoctorProfile : Entity
+{
+    private readonly List<WeeklyScheduleRule> _schedule = [];
+    private readonly List<LeaveBlock> _leave = [];
+
+    private DoctorProfile() { }
+
+    public DoctorProfile(Guid userId, string fullName, Guid specialtyId, string licenseNumber)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(licenseNumber);
+        UserId = userId;
+        FullName = fullName.Trim();
+        SpecialtyId = specialtyId;
+        LicenseNumber = licenseNumber.Trim();
+    }
+
+    public Guid UserId { get; private set; }
+    public string FullName { get; private set; } = null!;
+    public Guid SpecialtyId { get; private set; }
+    public Specialty? Specialty { get; private set; }
+    public string LicenseNumber { get; private set; } = null!;
+
+    public IReadOnlyCollection<WeeklyScheduleRule> Schedule => _schedule.AsReadOnly();
+    public IReadOnlyCollection<LeaveBlock> Leave => _leave.AsReadOnly();
+
+    public WeeklyScheduleRule AddWeeklyRule(DayOfWeek day, TimeOnly start, TimeOnly end, int slotMinutes)
+    {
+        var rule = new WeeklyScheduleRule(Id, day, start, end, slotMinutes);
+        if (_schedule.Any(r => r.Day == day && r.Start < end && start < r.End))
+            throw new DomainException($"The schedule already has hours overlapping {day} {start}-{end}.");
+        _schedule.Add(rule);
+        return rule;
+    }
+
+    public LeaveBlock AddLeave(DateTimeOffset startsAt, DateTimeOffset endsAt, string? reason)
+    {
+        var block = new LeaveBlock(Id, startsAt, endsAt, reason);
+        _leave.Add(block);
+        return block;
+    }
+}

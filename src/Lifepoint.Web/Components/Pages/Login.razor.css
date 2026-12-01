@@ -1,0 +1,179 @@
+/* Login screen. Measurements are taken from the Figma frame "Lifepoint - Login" (1642 x 1083.5). */
+
+.login-page {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 1.5rem 1rem;
+    box-sizing: border-box;
+    background: var(--lp-ice) url("/images/login-bg.svg") center / cover no-repeat;
+}
+
+.login-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(28.125rem, 100%);          /* 450px */
+    box-sizing: border-box;
+    padding: 4.25rem 4.6875rem 2.75rem;   /* 68 / 75 / 44 */
+    border-radius: var(--lp-radius);
+    background: var(--lp-mint);
+    box-shadow: var(--lp-shadow);
+}
+
+.login-logo {
+    display: block;
+    width: min(21.5rem, 100%);            /* 343px, slightly wider than the inputs, as in the design */
+    height: auto;
+    margin-bottom: 2.875rem;              /* 46px */
+}
+
+::deep .login-form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.login-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 2.75rem;                      /* 44px */
+    margin-top: 1.4375rem;                /* 23px between fields */
+    border: 1px solid var(--lp-forest);
+    border-radius: 2px;
+    background: var(--lp-mint);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.login-field:first-of-type {
+    margin-top: 0;
+}
+
+.login-field:focus-within {
+    border-color: var(--lp-teal);
+    box-shadow: 0 0 0 3px rgb(28 164 172 / 0.25);
+}
+
+.login-field__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 100%;
+}
+
+.login-field__icon svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: var(--lp-ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+::deep .login-field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 0.75rem 0 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--lp-ink);
+    font: 500 0.8125rem/1 var(--lp-font);
+    letter-spacing: 0.06em;
+}
+
+::deep .login-field input::placeholder {
+    color: var(--lp-ink);
+    opacity: 0.7;
+    text-transform: uppercase;
+}
+
+::deep .login-field input.invalid {
+    outline: none;
+}
+
+::deep .login-field__error {
+    margin: 0.35rem 0 0;
+    color: var(--lp-danger);
+    font-size: 0.75rem;
+}
+
+.login-error {
+    margin: 0 0 1rem;
+    padding: 0.6rem 0.75rem;
+    border-left: 3px solid var(--lp-danger);
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.7);
+    color: var(--lp-danger);
+    font-size: 0.8125rem;
+}
+
+.login-button {
+    height: 2.875rem;                     /* 46px */
+    margin-top: 2.5625rem;                /* 41px */
+    border: 0;
+    border-radius: 2px;
+    background: var(--lp-white);
+    box-shadow: 0 2px 6px var(--lp-soft-shadow);
+    color: var(--lp-teal);
+    font: 600 0.875rem/1 var(--lp-font);
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.login-button:hover {
+    background: var(--lp-ice);
+}
+
+.login-button:focus-visible,
+.login-forgot:focus-visible,
+.login-footer a:focus-visible {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 2px;
+}
+
+.login-forgot {
+    align-self: flex-end;
+    margin-top: 0.8125rem;                /* 13px */
+    color: var(--lp-ink);
+    font-size: 0.8125rem;
+    text-decoration: none;
+}
+
+.login-forgot:hover {
+    color: var(--lp-teal);
+    text-decoration: underline;
+}
+
+.login-footer {
+    margin: 2.75rem 0 0;                  /* 44px */
+    color: var(--lp-ink);
+    font-size: 0.875rem;
+}
+
+.login-footer a {
+    margin-left: 0.5rem;
+    color: var(--lp-emerald);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.login-footer a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 30rem) {
+    .login-card {
+        padding: 2.5rem 1.5rem 2rem;
+    }
+
+    .login-logo {
+        margin-bottom: 2rem;
+    }
+}

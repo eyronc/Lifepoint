@@ -1,0 +1,57 @@
+/* Lifepoint design tokens. Values come from the Figma file "Lifepoint" (Selection colors on frame "Lifepoint - Login").
+   Dashboards and portals must use these variables rather than hard-coded colours. */
+:root {
+    --lp-forest: #065F46;        /* organic wave, headers, primary accents */
+    --lp-ice: #E0F2FE;           /* outer canvas */
+    --lp-mint: #D1FAE5;          /* auth card, surfaces */
+    --lp-mint-border: #10B981;   /* surface borders */
+    --lp-emerald: #10B981;       /* "Register" link, success */
+    --lp-teal: #1CA4AC;          /* brand type, LOGIN text, focus */
+    --lp-lime: #7AC143;          /* "MEDICAL CENTER" sub-brand, heartbeat accents (from brand brief; lives in the logo image) */
+    --lp-ink: #000000;           /* body text, icons, input labels */
+    --lp-white: #FFFFFF;
+    --lp-soft-shadow: rgb(194 201 214 / 0.4);  /* #C2C9D6 @ 40% */
+    --lp-danger: #B42318;
+    --lp-radius: 16px;
+    --lp-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    --lp-font: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+    margin: 0;
+    font-family: var(--lp-font);
+    color: var(--lp-ink);
+    background: var(--lp-ice);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.validation-message {
+    color: var(--lp-danger);
+}
+
+.blazor-error-boundary {
+    padding: 1rem;
+    background: #b32121;
+    color: white;
+}
+
+.blazor-error-boundary::after {
+    content: "An error has occurred.";
+}

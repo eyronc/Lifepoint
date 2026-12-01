@@ -1,0 +1,13 @@
+@page "/"
+@attribute [Authorize]
+
+<PageTitle>Dashboard · Lifepoint Medical Center</PageTitle>
+
+<AuthorizeView>
+    <section class="lp-welcome">
+        <h1>Welcome, @context.User.FindFirst("full_name")?.Value</h1>
+        <p>Signed in as <strong>@context.User.Identity?.Name</strong>
+            (@string.Join(", ", context.User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value)))</p>
+        <p class="lp-welcome__next">The Patient, Doctor and Admin portals are the next build phase.</p>
+    </section>
+</AuthorizeView>

@@ -1,0 +1,18 @@
+.lp-welcome {
+    max-width: 40rem;
+    padding: 2rem;
+    border: 1px solid var(--lp-mint-border);
+    border-radius: var(--lp-radius);
+    background: var(--lp-mint);
+    box-shadow: var(--lp-shadow);
+}
+
+.lp-welcome h1 {
+    margin: 0 0 0.5rem;
+    color: var(--lp-forest);
+    font-size: 1.5rem;
+}
+
+.lp-welcome__next {
+    color: var(--lp-teal);
+}
