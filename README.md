@@ -111,6 +111,5 @@ The login layout follows the Figma frame (1642 × 1083.5): a 450 × 584px card, 
 
 ### Images
 
-- `wwwroot/images/lifepoint-logo.png` is the Figma "Medical Logo" layer. Figma exports it as a PNG on a flat mint (`#D1FAE5`) background, so the background was made transparent so that the logo works on any surface (login card, top bar, browser tab icon). If you re-export the logo, either export it from Figma with a transparent background, or remove the mint the same way.
-- `wwwroot/images/lifepoint-logo-dark.png` is the Figma "med logo - dark green" layer, on a solid forest (`#065F46`) background. It is used only on the register page's forest panel.
-- `wwwroot/images/login-bg.svg` contains the two "Left Vector" / "Right Vector" wave paths from the login frame, on a forest-green rectangle, with `preserveAspectRatio="xMidYMid slice"` so the waves fill any screen size.
+- `wwwroot/images/lifepoint-logo.svg` is a vector trace of the Figma "Medical Logo" layer (Figma only holds the logo as a 515px PNG, which looks soft when shown small). Two filled layers, teal `#1CA4AC` and lime `#8DC242`, on a transparent background, so the same file is sharp at any size on the login card, the register panel, the top bar and the browser tab. If a designer supplies an original vector logo, replace this file with it.
+- `wwwroot/images/login-wave-left.svg` and `login-wave-right.svg` are the Figma "Left Vector" and "Right Vector" layers. The login page pins them to the bottom-left and top-right corners at 52.74% x 66.64% of the viewport (their share of the 1642 x 1083.5 frame), stretched with `preserveAspectRatio="none"`, so the composition matches Figma on any screen shape.
