@@ -4,6 +4,15 @@ Telemedicine and clinic appointment system written in C# on .NET 10 (LTS): a Bla
 
 ![Lifepoint landing page](docs/screenshots/landing-desktop.png)
 
+## What it does
+
+Lifepoint Medical Center is an all-in-one website for a hospital network. Patients use the same screens to book an in-person hospital visit or an online video checkup.
+
+- **One way to book either visit.** Patients pick a doctor by specialty and an open time slot, then choose an in-clinic visit or a video consultation.
+- **Waiting is handled either way.** For an in-person visit, the patient's spot is already saved when they reach the hospital lobby. For a video visit, they enter a virtual waiting room that tells the doctor they're ready.
+- **Prescriptions after any visit.** Whether the checkup happened in a clinic room or on a video call, the doctor records the notes and medicine, and the patient downloads an official prescription from the website.
+- **One shared hospital schedule.** Online bookings and front-desk bookings use the same calendar, so a doctor is never double-booked, even when one patient books from home while another walks into the lobby.
+
 ## Screens
 
 | Route | Page | Status |
@@ -139,9 +148,9 @@ The colours come from the Figma file "Lifepoint" (frames "Lifepoint - Login" and
 | `--lp-font-input` | Inter (Light 300, 14px on login) | Input placeholders and values |
 | `--lp-radius` | `25px` | Auth card corners |
 
-The login layout follows the Figma frame (1642 × 1083.5): a 450 × 584px card, a 419px logo, 300 × 45px inputs with 1px black borders and 4px corners, a 45px button, and 20 / 43 / 11 / 34px vertical gaps.
+The login layout follows the Figma frame (1642 × 1083.5): a 450 × 584px card, a 343px-wide logo (the artwork inside Figma's 419px logo frame), 300 × 45px inputs with 1px black borders and 4px corners, a 45px button, and 20 / 43 / 11 / 34px vertical gaps.
 
 ### Images
 
-- `wwwroot/images/lifepoint-logo.svg` is a vector trace of the Figma "Medical Logo" layer (Figma only holds the logo as a 515px PNG, which looks soft when shown small). Two filled layers, teal `#1CA4AC` and lime `#8DC242`, on a transparent background, so the same file is sharp at any size on the login card, the register panel, the top bar and the browser tab. If a designer supplies an original vector logo, replace this file with it.
+- `wwwroot/images/lifepoint-logo.svg` is the vector logo from the Canva "Lifepoint" design (File > Download > PDF Print), converted to SVG with the text as outlines, the green page background removed, and the view box cropped to the artwork. It is sharp at any size and works on every background. To update it, export the Canva design as PDF Print again and repeat the conversion.
 - `wwwroot/images/login-wave-left.svg` and `login-wave-right.svg` are the Figma "Left Vector" and "Right Vector" layers. The login page pins them to the bottom-left and top-right corners at 52.74% x 66.64% of the viewport (their share of the 1642 x 1083.5 frame), stretched with `preserveAspectRatio="none"`, so the composition matches Figma on any screen shape.

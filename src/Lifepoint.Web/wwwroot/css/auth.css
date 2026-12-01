@@ -45,10 +45,12 @@
 
 .auth-logo {
     display: block;
-    width: calc(419 * var(--u));          /* wider than the inputs, as in the design */
-    max-width: calc(100% + 120 * var(--u));
+    /* The SVG is cropped to the artwork. In Figma the 419 x 199 logo frame holds 343 x 154 of artwork,
+       starting 73px below the card top and ending 42px above the first input. */
+    width: calc(343 * var(--u));
+    max-width: 100%;
     height: auto;
-    margin: 0 calc(-60 * var(--u)) calc(20 * var(--u));
+    margin: calc(23 * var(--u)) auto calc(38 * var(--u));
 }
 
 .auth-logo-link {
@@ -237,9 +239,8 @@
     }
 
     .auth-logo {
-        width: 100%;
-        max-width: 100%;
-        margin: 0 0 1.25rem;
+        width: 88%;
+        margin: 0.5rem auto 1.75rem;
     }
 
     .auth-field input {
