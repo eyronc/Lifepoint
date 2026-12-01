@@ -1,0 +1,25 @@
+@inherits LayoutComponentBase
+
+<div class="lp-shell">
+    <header class="lp-topbar">
+        <img class="lp-topbar__logo" src="images/lifepoint-logo.svg" alt="Lifepoint Medical Center" />
+        <AuthorizeView>
+            <Authorized>
+                <form method="post" action="account/logout" class="lp-topbar__logout">
+                    <AntiforgeryToken />
+                    <span>@context.User.FindFirst("full_name")?.Value</span>
+                    <button type="submit">Sign out</button>
+                </form>
+            </Authorized>
+        </AuthorizeView>
+    </header>
+    <main class="lp-main">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

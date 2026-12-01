@@ -1,0 +1,156 @@
+# Lifepoint Medical Center
+
+Telemedicine and clinic appointment system written in C# on .NET 10 (LTS): a Blazor Web App frontend, an ASP.NET Core Web API backend and a shared DTO/validation library.
+
+![Lifepoint landing page](docs/screenshots/landing-desktop.png)
+
+## What it does
+
+Lifepoint Medical Center is an all-in-one website for a hospital network. Patients use the same screens to book an in-person hospital visit or an online video checkup.
+
+- **One way to book either visit.** Patients pick a doctor by specialty and an open time slot, then choose an in-clinic visit or a video consultation.
+- **Waiting is handled either way.** For an in-person visit, the patient's spot is already saved when they reach the hospital lobby. For a video visit, they enter a virtual waiting room that tells the doctor they're ready.
+- **Prescriptions after any visit.** Whether the checkup happened in a clinic room or on a video call, the doctor records the notes and medicine, and the patient downloads an official prescription from the website.
+- **One shared hospital schedule.** Online bookings and front-desk bookings use the same calendar, so a doctor is never double-booked, even when one patient books from home while another walks into the lobby.
+
+## Screens
+
+| Route | Page | Status |
+|---|---|---|
+| `/` | Public landing page: services, how it works, the three portals | Frontend done |
+| `/login` | Sign in (username + password) | Working end to end once the API and database run |
+| `/register` | Patient self-registration | Working end to end once the API and database run |
+| `/forgot-password` | Password reset request | Design only. The API has no reset-email endpoint yet, so the page says so instead of pretending a link was sent |
+| `/dashboard` | Signed-in placeholder (requires login) | The Patient, Doctor and Admin portals are the next build phase |
+
+All pages are responsive (phone, tablet, laptop, large monitor) and animate in on navigation; animations are off for users who ask their OS for reduced motion.
+
+### Figma design vs. build
+
+| Figma: "Lifepoint - Login" frame (1642 × 1084) | Built: `/login` (1440 × 900 screenshot) |
+|---|---|
+| ![Figma login frame](docs/design/lifepoint-login.png) | ![Login page](docs/screenshots/login-desktop.png) |
+
+### Screenshots
+
+| Register | Forgot password | Forgot password (submitted) |
+|---|---|---|
+| ![Register](docs/screenshots/register-desktop.png) | ![Forgot password](docs/screenshots/forgot-password-desktop.png) | ![Forgot password submitted](docs/screenshots/forgot-password-submitted.png) |
+
+| Landing (phone) | Login (phone) | Register (phone) |
+|---|---|---|
+| <img src="docs/screenshots/landing-mobile.png" alt="Landing on a phone" width="260"> | <img src="docs/screenshots/login-mobile.png" alt="Login on a phone" width="260"> | <img src="docs/screenshots/register-mobile.png" alt="Register on a phone" width="260"> |
+
+Screenshots are taken with headless Chrome against `dotnet run --project src/Lifepoint.Web --launch-profile http` (desktop 1440 × 900, phone 390 × 844). Retake them after visual changes.
+
+## Solution layout
+
+| Project | Responsibility |
+|---|---|
+| `src/Lifepoint.AppHost` | .NET Aspire orchestration: starts API + Web together with a dashboard (no containers) |
+| `src/Lifepoint.Domain` | Entities, value objects (`TimeSlot`), domain events, enums. No dependencies |
+| `src/Lifepoint.Application` | CQRS with MediatR, validation pipeline, service interfaces |
+| `src/Lifepoint.Infrastructure` | EF Core + Npgsql, ASP.NET Core Identity, JWT, Data Protection (PHI encryption), audit interceptor, migrations |
+| `src/Lifepoint.Api` | REST endpoints (`/api/auth/login`, `/api/auth/register`), JWT auth, `/health` |
+| `src/Lifepoint.Web` | Blazor Web App: `/` landing, `/login`, `/register`, `/forgot-password`, `/dashboard`, cookie session, design tokens in `wwwroot/app.css`, shared auth-card styles in `wwwroot/css/auth.css` |
+| `src/Lifepoint.Shared` | DTOs and FluentValidation validators, used by both Web and API |
+| `tests/Lifepoint.UnitTests` | xUnit + NSubstitute + FluentAssertions |
+| `tests/Lifepoint.IntegrationTests` | Against local PostgreSQL (throwaway database per run): double-booking constraints, encryption, audit |
+
+Dependency direction: `Domain ← Application ← Infrastructure ← Api`, and `Shared ← Application, Web`. The Web project never talks to the database. It only calls the API.
+
+## Prerequisites
+
+- .NET SDK 10.0.x
+- **PostgreSQL 17**, installed natively (no Docker). See "One-time database setup".
+- **Windows Smart App Control must be off.** It blocks the unsigned `.dll` and `.exe` files every local build produces, with the message "An Application Control policy has blocked this file".
+
+## Run it
+
+### Frontend only (no database needed)
+
+```bash
+dotnet run --project src/Lifepoint.Web --launch-profile http
+```
+
+Open http://localhost:5254. Every page renders fully. Submitting the login or register form shows "We can't reach the Lifepoint server…" until the API is running.
+
+### One-time database setup
+
+1. Install PostgreSQL 17 (in an admin terminal; the installer asks for a password for the `postgres` user):
+   ```bash
+   winget install PostgreSQL.PostgreSQL.17
+   ```
+2. Store the connection string as a user secret. Don't put it in appsettings. The integration tests read this same secret.
+   ```bash
+   dotnet user-secrets set "ConnectionStrings:lifepointdb" "Host=localhost;Port=5432;Database=lifepoint;Username=postgres;Password=<yours>" --project src/Lifepoint.Api
+   ```
+   You don't need to create the `lifepoint` database. On its first start in Development, the API creates it, applies the migrations, and seeds the Patient, Doctor and Admin roles.
+
+### Full stack, one command
+
+```bash
+dotnet run --project src/Lifepoint.AppHost
+```
+
+The Aspire dashboard opens at http://localhost:15100 and starts the API, then Web. Click the `web` endpoint.
+
+### Full stack, two terminals
+
+1. Run the API and the Web app:
+   ```bash
+   dotnet run --project src/Lifepoint.Api --launch-profile http   # http://localhost:5164
+   dotnet run --project src/Lifepoint.Web --launch-profile http   # http://localhost:5254
+   ```
+2. Create a patient account at http://localhost:5254/register, then sign in at `/login`. Or call the API directly:
+   ```bash
+   curl -X POST http://localhost:5164/api/auth/register -H "Content-Type: application/json" \
+     -d '{"fullName":"Test Patient","username":"patient1","email":"p1@example.com","dateOfBirth":"1990-01-01","password":"Str0ngPassword","confirmPassword":"Str0ngPassword"}'
+   ```
+
+### JWT signing key
+
+In Development, the API generates a random key on every start, so tokens stop working after an API restart. Every other environment requires `Jwt:SigningKey`: a base64 string of at least 32 bytes, supplied through user-secrets or an environment variable.
+
+## Database
+
+- Migrations live in `src/Lifepoint.Infrastructure/Persistence/Migrations`. To add one:
+  ```bash
+  dotnet tool restore
+  dotnet ef migrations add <Name> -p src/Lifepoint.Infrastructure -s src/Lifepoint.Api -o Persistence/Migrations
+  ```
+- **Double-booking protection** is enforced by PostgreSQL itself, using GiST exclusion constraints on `tstzrange("StartsAt","EndsAt",'[)')`, one per doctor (`EX_Appointments_Doctor_NoOverlap`) and one per patient (`EX_Appointments_Patient_NoOverlap`). Cancelled appointments don't count. A conflicting insert fails with SQLSTATE `23P01`. The constraints are added by raw SQL in `InitialCreate` and need the `btree_gist` extension, which the migration creates.
+- **PHI encryption:** `Patients.MedicalHistoryEncrypted` is encrypted with ASP.NET Core Data Protection (purpose `Lifepoint.PHI.v1`). The keys are stored in the `DataProtectionKeys` table, so **back up that table together with the data**. Without the keys, the ciphertext can never be decrypted.
+- **Audit trail:** every insert, update or delete of an `IAuditable` entity (patients, appointments, SOAP notes, prescriptions) writes a row to `AuditTrail` in the same transaction. The row records who made the change, what kind of change, which record, and the names of the changed fields (never their values). Auditing of reads is done in the query handlers, which are still to be built.
+
+## Tests
+
+```bash
+dotnet test tests/Lifepoint.UnitTests
+dotnet test tests/Lifepoint.IntegrationTests   # needs local PostgreSQL + the user secret above; creates and drops lifepoint_test_* databases
+```
+
+## Design system
+
+The colours come from the Figma file "Lifepoint" (frames "Lifepoint - Login" and "Register"; the landing and forgot-password pages reuse the same palette) and live as CSS variables in `src/Lifepoint.Web/wwwroot/app.css`. New screens must use the `--lp-*` variables rather than hard-coded hex values. The exported login frame is kept at `docs/design/lifepoint-login.png` for side-by-side checks.
+
+| Token | Value | Use |
+|---|---|---|
+| `--lp-forest` | `#065F46` | Organic wave, headers, input borders |
+| `--lp-ice` | `#E0F2FE` | Outer canvas |
+| `--lp-mint` | `#D1FAE5` | Auth card, surfaces |
+| `--lp-teal` | `#1CA4AC` | Brand type, LOGIN label, focus ring |
+| `--lp-emerald` | `#10B981` | "Register" link, surface borders |
+| `--lp-jade` | `#3EB68A` | Register page welcome panel |
+| `--lp-lime` | `#7AC143` | "MEDICAL CENTER" sub-brand and heartbeat accents. This one comes from the brand brief, because in Figma it's inside the logo image |
+| `--lp-soft-shadow` | `#C2C9D6` at 40% | Auth card border |
+| `--lp-font` | Work Sans | All text (links, buttons, headings) |
+| `--lp-font-input` | Inter (Light 300, 14px on login) | Input placeholders and values |
+| `--lp-radius` | `25px` | Auth card corners |
+
+The login layout follows the Figma frame (1642 × 1083.5): a 450 × 584px card, a 343px-wide logo (the artwork inside Figma's 419px logo frame), 300 × 45px inputs with 1px black borders and 4px corners, a 45px button, and 20 / 43 / 11 / 34px vertical gaps.
+
+### Images
+
+- `wwwroot/images/lifepoint-logo.svg` is the vector logo from the Canva "Lifepoint" design (File > Download > PDF Print), converted to SVG with the text as outlines, the green page background removed, and the view box cropped to the artwork. It is sharp at any size and works on every background. To update it, export the Canva design as PDF Print again and repeat the conversion.
+- `wwwroot/images/login-wave-left.svg` and `login-wave-right.svg` are the Figma "Left Vector" and "Right Vector" layers. The login page pins them to the bottom-left and top-right corners at 52.74% x 66.64% of the viewport (their share of the 1642 x 1083.5 frame), stretched with `preserveAspectRatio="none"`, so the composition matches Figma on any screen shape.

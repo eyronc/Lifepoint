@@ -1,0 +1,66 @@
+.lp-shell {
+    min-height: 100vh;
+    background: var(--lp-ice);
+}
+
+.lp-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem clamp(1rem, 4vw, 2.5rem);
+    background: var(--lp-forest);
+}
+
+.lp-topbar__logo {
+    height: 2.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 10px;
+    background: var(--lp-mint);
+}
+
+.lp-topbar__logout {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--lp-white);
+}
+
+.lp-topbar__logout button {
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--lp-mint);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--lp-mint);
+    font: inherit;
+    cursor: pointer;
+}
+
+.lp-topbar__logout button:hover {
+    background: var(--lp-mint);
+    color: var(--lp-forest);
+}
+
+.lp-main {
+    padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6rem 1.25rem 0.7rem;
+    background: #fff4d6;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+}
+
+#blazor-error-ui .dismiss {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    cursor: pointer;
+}

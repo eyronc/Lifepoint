@@ -1,0 +1,139 @@
+@page "/"
+@layout AuthLayout
+
+<PageTitle>Lifepoint Medical Center</PageTitle>
+
+<div class="landing">
+    <header class="landing-top">
+    <div class="landing-nav">
+        <a href="/" class="landing-nav__brand" aria-label="Lifepoint Medical Center home">
+            <img src="images/lifepoint-logo.svg" alt="" />
+        </a>
+        <nav class="landing-nav__links" aria-label="Sections">
+            <button type="button" data-scroll-to="services">Services</button>
+            <button type="button" data-scroll-to="how-it-works">How it works</button>
+            <button type="button" data-scroll-to="portals">For patients &amp; doctors</button>
+        </nav>
+        <div class="landing-nav__actions">
+            <AuthorizeView>
+                <Authorized>
+                    <a href="dashboard" class="landing-btn landing-btn--solid">Go to dashboard</a>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="login" class="landing-nav__login">Log in</a>
+                    <a href="register" class="landing-btn landing-btn--solid">Create account</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
+
+        <section class="landing-hero" aria-labelledby="hero-title">
+            <div class="landing-hero__copy">
+                <h1 id="hero-title">See a doctor at any Lifepoint hospital or from home.</h1>
+                <p class="landing-hero__lead">
+                    Book an in-person or video visit by specialty, check in from anywhere,
+                    and download your prescription when you're done.
+                </p>
+                <div class="landing-hero__ctas">
+                    <a href="register" class="landing-btn landing-btn--light">Book an appointment</a>
+                    <a href="login" class="landing-btn landing-btn--ghost">Log in</a>
+                </div>
+                <ul class="landing-hero__facts">
+                    <li>In-person visits</li>
+                    <li>Video consultations</li>
+                    <li>PDF prescriptions</li>
+                </ul>
+            </div>
+
+            <img class="landing-hero__mark" src="images/lifepoint-mark.svg" alt="" />
+        </section>
+    </header>
+
+    <main>
+        <section id="services" class="landing-section" aria-labelledby="services-title">
+            <h2 id="services-title" data-reveal>One system for every visit</h2>
+            <div class="landing-cards">
+                <article class="landing-card" data-reveal style="--reveal-delay: 0ms">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6" /></svg>
+                    <h3>Book in person or by video</h3>
+                    <p>Pick a doctor by specialty and an open time slot. The same booking screen works for a hospital visit and a video checkup.</p>
+                </article>
+                <article class="landing-card" data-reveal style="--reveal-delay: 90ms">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M10 21v-5h4v5M10 9h4M12 7v4" /></svg>
+                    <h3>Your place is saved</h3>
+                    <p>Booked in person? Your spot is ready when you reach the hospital lobby. Booked by video? The virtual waiting room tells your doctor you're ready.</p>
+                </article>
+                <article class="landing-card" data-reveal style="--reveal-delay: 180ms">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
+                    <h3>Prescriptions after any visit</h3>
+                    <p>After a clinic or video checkup, your doctor records the notes and medicine, and you download the official prescription here.</p>
+                </article>
+                <article class="landing-card" data-reveal style="--reveal-delay: 270ms">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                    <h3>One schedule, no double bookings</h3>
+                    <p>Online bookings and front-desk bookings share the same hospital calendar, so a doctor is never booked twice for the same time.</p>
+                </article>
+            </div>
+        </section>
+
+        <section id="how-it-works" class="landing-section landing-section--mint" aria-labelledby="how-title">
+            <h2 id="how-title" data-reveal>How a visit works</h2>
+            <ol class="landing-steps">
+                <li data-reveal style="--reveal-delay: 0ms">
+                    <span class="landing-steps__num">1</span>
+                    <h3>Create your account</h3>
+                    <p>Sign up as a patient with your name, email and date of birth.</p>
+                </li>
+                <li data-reveal style="--reveal-delay: 110ms">
+                    <span class="landing-steps__num">2</span>
+                    <h3>Book in person or by video</h3>
+                    <p>Choose a specialty, a doctor and an open time, then pick a hospital visit or a video checkup.</p>
+                </li>
+                <li data-reveal style="--reveal-delay: 220ms">
+                    <span class="landing-steps__num">3</span>
+                    <h3>Check in from anywhere</h3>
+                    <p>Your lobby spot is saved for hospital visits. For video, wait in the virtual waiting room until your doctor joins.</p>
+                </li>
+                <li data-reveal style="--reveal-delay: 330ms">
+                    <span class="landing-steps__num">4</span>
+                    <h3>Download your prescription</h3>
+                    <p>When the visit is done, your notes and prescription are on your account, ready to download.</p>
+                </li>
+            </ol>
+        </section>
+
+        <section id="portals" class="landing-section" aria-labelledby="portals-title">
+            <h2 id="portals-title" data-reveal>Built for everyone at Lifepoint</h2>
+            <div class="landing-portals">
+                <article data-reveal style="--reveal-delay: 0ms">
+                    <h3>Patients</h3>
+                    <p>Book in person or by video, check in from anywhere, and download prescriptions.</p>
+                </article>
+                <article data-reveal style="--reveal-delay: 120ms">
+                    <h3>Doctors</h3>
+                    <p>Set weekly schedules and leave days, see who is waiting in the lobby or online, and write notes and prescriptions.</p>
+                </article>
+                <article data-reveal style="--reveal-delay: 240ms">
+                    <h3>Administrators</h3>
+                    <p>Manage doctors, specialties and the shared hospital schedule.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="landing-cta" aria-labelledby="cta-title" data-reveal>
+            <h2 id="cta-title">Ready to book your first visit?</h2>
+            <p>Creating an account takes less than a minute.</p>
+            <a href="register" class="landing-btn landing-btn--light">Create account</a>
+        </section>
+    </main>
+
+    <footer class="landing-footer">
+        <img src="images/lifepoint-logo.svg" alt="Lifepoint Medical Center" />
+        <nav aria-label="Account">
+            <a href="login">Log in</a>
+            <a href="register">Create account</a>
+            <a href="forgot-password">Forgot password</a>
+        </nav>
+        <p>© @DateTime.Now.Year Lifepoint Medical Center</p>
+    </footer>
+</div>
