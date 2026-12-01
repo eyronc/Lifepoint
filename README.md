@@ -2,6 +2,38 @@
 
 Telemedicine and clinic appointment system written in C# on .NET 10 (LTS): a Blazor Web App frontend, an ASP.NET Core Web API backend and a shared DTO/validation library.
 
+![Lifepoint landing page](docs/screenshots/landing-desktop.png)
+
+## Screens
+
+| Route | Page | Status |
+|---|---|---|
+| `/` | Public landing page: services, how it works, the three portals | Frontend done |
+| `/login` | Sign in (username + password) | Working end to end once the API and database run |
+| `/register` | Patient self-registration | Working end to end once the API and database run |
+| `/forgot-password` | Password reset request | Design only. The API has no reset-email endpoint yet, so the page says so instead of pretending a link was sent |
+| `/dashboard` | Signed-in placeholder (requires login) | The Patient, Doctor and Admin portals are the next build phase |
+
+All pages are responsive (phone, tablet, laptop, large monitor) and animate in on navigation; animations are off for users who ask their OS for reduced motion.
+
+### Figma design vs. build
+
+| Figma: "Lifepoint - Login" frame (1642 × 1084) | Built: `/login` (1440 × 900 screenshot) |
+|---|---|
+| ![Figma login frame](docs/design/lifepoint-login.png) | ![Login page](docs/screenshots/login-desktop.png) |
+
+### Screenshots
+
+| Register | Forgot password | Forgot password (submitted) |
+|---|---|---|
+| ![Register](docs/screenshots/register-desktop.png) | ![Forgot password](docs/screenshots/forgot-password-desktop.png) | ![Forgot password submitted](docs/screenshots/forgot-password-submitted.png) |
+
+| Landing (phone) | Login (phone) | Register (phone) |
+|---|---|---|
+| <img src="docs/screenshots/landing-mobile.png" alt="Landing on a phone" width="260"> | <img src="docs/screenshots/login-mobile.png" alt="Login on a phone" width="260"> | <img src="docs/screenshots/register-mobile.png" alt="Register on a phone" width="260"> |
+
+Screenshots are taken with headless Chrome against `dotnet run --project src/Lifepoint.Web --launch-profile http` (desktop 1440 × 900, phone 390 × 844). Retake them after visual changes.
+
 ## Solution layout
 
 | Project | Responsibility |
@@ -11,7 +43,7 @@ Telemedicine and clinic appointment system written in C# on .NET 10 (LTS): a Bla
 | `src/Lifepoint.Application` | CQRS with MediatR, validation pipeline, service interfaces |
 | `src/Lifepoint.Infrastructure` | EF Core + Npgsql, ASP.NET Core Identity, JWT, Data Protection (PHI encryption), audit interceptor, migrations |
 | `src/Lifepoint.Api` | REST endpoints (`/api/auth/login`, `/api/auth/register`), JWT auth, `/health` |
-| `src/Lifepoint.Web` | Blazor Web App: `/login`, `/register`, cookie session, design tokens in `wwwroot/app.css` |
+| `src/Lifepoint.Web` | Blazor Web App: `/` landing, `/login`, `/register`, `/forgot-password`, `/dashboard`, cookie session, design tokens in `wwwroot/app.css`, shared auth-card styles in `wwwroot/css/auth.css` |
 | `src/Lifepoint.Shared` | DTOs and FluentValidation validators, used by both Web and API |
 | `tests/Lifepoint.UnitTests` | xUnit + NSubstitute + FluentAssertions |
 | `tests/Lifepoint.IntegrationTests` | Against local PostgreSQL (throwaway database per run): double-booking constraints, encryption, audit |
@@ -26,13 +58,13 @@ Dependency direction: `Domain ← Application ← Infrastructure ← Api`, and `
 
 ## Run it
 
-### Only the login screen (no database needed)
+### Frontend only (no database needed)
 
 ```bash
 dotnet run --project src/Lifepoint.Web --launch-profile http
 ```
 
-Open http://localhost:5254/login. The page renders fully. Pressing LOGIN shows "We can't reach the Lifepoint server…" until the API is running.
+Open http://localhost:5254. Every page renders fully. Submitting the login or register form shows "We can't reach the Lifepoint server…" until the API is running.
 
 ### One-time database setup
 
@@ -91,7 +123,7 @@ dotnet test tests/Lifepoint.IntegrationTests   # needs local PostgreSQL + the us
 
 ## Design system
 
-The colours come from the Figma file "Lifepoint" (frames "Lifepoint - Login" and "Register") and live as CSS variables in `src/Lifepoint.Web/wwwroot/app.css`. New screens must use the `--lp-*` variables rather than hard-coded hex values. The exported login frame is kept at `docs/design/lifepoint-login.png` for side-by-side checks.
+The colours come from the Figma file "Lifepoint" (frames "Lifepoint - Login" and "Register"; the landing and forgot-password pages reuse the same palette) and live as CSS variables in `src/Lifepoint.Web/wwwroot/app.css`. New screens must use the `--lp-*` variables rather than hard-coded hex values. The exported login frame is kept at `docs/design/lifepoint-login.png` for side-by-side checks.
 
 | Token | Value | Use |
 |---|---|---|

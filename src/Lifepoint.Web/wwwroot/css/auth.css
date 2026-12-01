@@ -1,3 +1,6 @@
+/* Shared styles for the card-on-waves auth screens: /login and /forgot-password.
+   Global (not component-scoped) so every auth screen renders identically. */
+
 /* Login screen. Measurements come from the Figma frame "Lifepoint - Login" (1642 x 1083.5);
    the reference export is docs/design/lifepoint-login.png.
 
@@ -7,7 +10,7 @@
    at 0.72px so the text stays readable, and it never lets the card get taller or wider than the viewport.
    Phones (<= 30rem) use a fixed unit and a full-width card instead. */
 
-.login-page {
+.auth-page {
     --u: min(clamp(0.72px, calc(100dvh / 1084), 1.2px), calc((100dvh - 3rem) / 600), calc((100vw - 2rem) / 450));
 
     display: grid;
@@ -24,7 +27,7 @@
         var(--lp-forest);
 }
 
-.login-card {
+.auth-card {
     /* Figma places the card centred at 778 of 1642px (47.4%), slightly left of the middle. */
     translate: -2.62vw 0;
     display: flex;
@@ -40,7 +43,7 @@
     animation: lp-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.login-logo {
+.auth-logo {
     display: block;
     width: calc(419 * var(--u));          /* wider than the inputs, as in the design */
     max-width: calc(100% + 120 * var(--u));
@@ -48,13 +51,39 @@
     margin: 0 calc(-60 * var(--u)) calc(20 * var(--u));
 }
 
-::deep .login-form {
+.auth-logo-link {
+    display: block;
+    border-radius: 6px;
+}
+
+.auth-logo-link:focus-visible {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 2px;
+}
+
+.auth-heading {
+    margin: 0 0 calc(8 * var(--u));
+    color: var(--lp-forest);
+    font-size: calc(24 * var(--u));
+    font-weight: 600;
+    text-align: center;
+}
+
+.auth-lead {
+    margin: 0 0 calc(24 * var(--u));
+    color: var(--lp-ink);
+    font-size: calc(14 * var(--u));
+    line-height: 1.5;
+    text-align: center;
+}
+
+.auth-form {
     display: flex;
     flex-direction: column;
     width: 100%;
 }
 
-.login-field {
+.auth-field {
     display: flex;
     align-items: center;
     height: calc(45 * var(--u));
@@ -66,16 +95,16 @@
     transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.login-field:first-of-type {
+.auth-field:first-of-type {
     margin-top: 0;
 }
 
-.login-field:focus-within {
+.auth-field:focus-within {
     border-color: var(--lp-teal);
     box-shadow: 0 0 0 3px rgb(28 164 172 / 0.25);
 }
 
-.login-field__icon {
+.auth-field__icon {
     display: grid;
     place-items: center;
     flex: none;
@@ -84,7 +113,7 @@
     margin: 0 calc(24 * var(--u)) 0 calc(11 * var(--u));   /* text starts 56px into the field */
 }
 
-.login-field__icon svg {
+.auth-field__icon svg {
     width: 100%;
     height: 100%;
     fill: none;
@@ -94,7 +123,7 @@
     stroke-linejoin: round;
 }
 
-::deep .login-field input {
+.auth-field input {
     flex: 1;
     min-width: 0;
     height: 100%;
@@ -106,24 +135,24 @@
     font: 300 calc(14 * var(--u)) / calc(20 * var(--u)) var(--lp-font-input);   /* Inter Light 14 / 20 */
 }
 
-::deep .login-field input::placeholder {
+.auth-field input::placeholder {
     color: var(--lp-ink);
     opacity: 1;
     text-transform: uppercase;
 }
 
-::deep .login-field input.invalid {
+.auth-field input.invalid {
     outline: none;
 }
 
-::deep .login-field__error {
+.auth-field__error {
     margin: calc(6 * var(--u)) 0 0;
     color: var(--lp-danger);
     font-size: calc(12 * var(--u));
 }
 
-.login-error,
-.login-notice {
+.auth-error,
+.auth-notice {
     margin: 0 0 calc(16 * var(--u));
     padding: calc(10 * var(--u)) calc(12 * var(--u));
     border-left: 3px solid var(--lp-danger);
@@ -133,12 +162,12 @@
     font-size: calc(13 * var(--u));
 }
 
-.login-notice {
+.auth-notice {
     border-left-color: var(--lp-emerald);
     color: var(--lp-forest);
 }
 
-.login-button {
+.auth-button {
     height: calc(45 * var(--u));
     margin-top: calc(43 * var(--u));
     border: 0;
@@ -151,18 +180,18 @@
     transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 
-.login-button:hover {
+.auth-button:hover {
     background: var(--lp-ice);
 }
 
-.login-button:focus-visible,
-.login-forgot:focus-visible,
-.login-footer a:focus-visible {
+.auth-button:focus-visible,
+.auth-forgot:focus-visible,
+.auth-footer a:focus-visible {
     outline: 2px solid var(--lp-teal);
     outline-offset: 2px;
 }
 
-.login-forgot {
+.auth-forgot {
     align-self: flex-end;
     margin: calc(11 * var(--u)) calc(4 * var(--u)) 0 0;
     color: var(--lp-ink);
@@ -170,55 +199,55 @@
     text-decoration: none;
 }
 
-.login-forgot:hover {
+.auth-forgot:hover {
     color: var(--lp-teal);
     text-decoration: underline;
 }
 
-.login-footer {
+.auth-footer {
     margin: calc(34 * var(--u)) 0 0;
     color: var(--lp-ink);
     font-size: calc(16 * var(--u));
     text-align: center;
 }
 
-.login-footer a {
+.auth-footer a {
     margin-left: calc(6 * var(--u));
     color: var(--lp-emerald);
     font-weight: 600;
     text-decoration: none;
 }
 
-.login-footer a:hover {
+.auth-footer a:hover {
     text-decoration: underline;
 }
 
 /* Phones: full-width card, tighter side padding, and text no smaller than 16px in inputs
    (smaller input text makes iOS zoom the page on focus). */
 @media (max-width: 30rem) {
-    .login-page {
+    .auth-page {
         --u: 0.9px;
         background-size: 95% 38%, 95% 38%, auto;
     }
 
-    .login-card {
+    .auth-card {
         translate: none;
         width: 100%;
         padding: 2.25rem 1.25rem 1.75rem;
     }
 
-    .login-logo {
+    .auth-logo {
         width: 100%;
         max-width: 100%;
         margin: 0 0 1.25rem;
     }
 
-    ::deep .login-field input {
+    .auth-field input {
         font-size: 1rem;
     }
 
-    .login-forgot,
-    .login-footer {
+    .auth-forgot,
+    .auth-footer {
         font-size: 0.9375rem;
     }
 }

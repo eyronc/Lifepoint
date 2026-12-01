@@ -62,4 +62,16 @@ public class AuthValidatorTests
         new RegisterPatientRequestValidator(Clock).Validate(request).Errors.Select(e => e.PropertyName)
             .Should().Contain(["ConfirmPassword", "DateOfBirth", "Username"]);
     }
+
+    [Theory]
+    [InlineData("", "Enter the email address on your account.")]
+    [InlineData("not-an-email", "Enter a valid email address.")]
+    public void Forgot_password_rejects_missing_or_malformed_email(string email, string message) =>
+        new ForgotPasswordRequestValidator().Validate(new ForgotPasswordRequest { Email = email })
+            .Errors.Select(e => e.ErrorMessage).Should().Contain(message);
+
+    [Fact]
+    public void Forgot_password_accepts_a_valid_email() =>
+        new ForgotPasswordRequestValidator().Validate(new ForgotPasswordRequest { Email = "p1@example.com" })
+            .IsValid.Should().BeTrue();
 }

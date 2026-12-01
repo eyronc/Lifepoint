@@ -1,0 +1,493 @@
+/* Public landing page ("/"). Every block's content starts on the same 72rem column. Uses the login/register palette: forest hero with the Figma wave shapes,
+   ice and mint content sections, jade call-to-action band. */
+
+.landing {
+    min-height: 100vh;
+    background: var(--lp-ice);
+    color: var(--lp-ink);
+}
+
+/* Header ------------------------------------------------------------------------------------------ */
+
+.landing-nav {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+}
+
+.landing-nav__brand img {
+    display: block;
+    width: 9.5rem;
+    height: auto;
+}
+
+.landing-nav__links {
+    display: flex;
+    gap: 1.75rem;
+    margin-right: auto;
+}
+
+.landing-nav__links a,
+.landing-nav__login {
+    color: var(--lp-mint);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.landing-nav__links a:hover,
+.landing-nav__login:hover {
+    color: var(--lp-white);
+    text-decoration: underline;
+}
+
+.landing-nav__actions {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-left: auto;
+}
+
+/* Buttons ----------------------------------------------------------------------------------------- */
+
+.landing-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 1.5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.landing-btn:hover {
+    transform: translateY(-1px);
+}
+
+.landing-btn--solid {
+    background: var(--lp-mint);
+    color: var(--lp-forest);
+}
+
+.landing-btn--solid:hover {
+    background: var(--lp-white);
+}
+
+.landing-btn--light {
+    background: var(--lp-white);
+    box-shadow: 0 4px 4px rgb(0 0 0 / 0.2);
+    color: var(--lp-forest);
+}
+
+.landing-btn--light:hover {
+    background: var(--lp-mint);
+}
+
+.landing-btn--ghost {
+    border: 1px solid rgb(209 250 229 / 0.6);
+    color: var(--lp-mint);
+}
+
+.landing-btn--ghost:hover {
+    border-color: var(--lp-white);
+    color: var(--lp-white);
+}
+
+.landing a:focus-visible {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 3px;
+}
+
+/* Hero -------------------------------------------------------------------------------------------- */
+
+.landing-top {
+    /* Only the bottom-left Figma wave: the top-right one sat behind the header links and hero text. */
+    background:
+        url("/images/login-wave-left.svg") left bottom / 22% 30% no-repeat,
+        var(--lp-forest);
+}
+
+.landing-hero {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: center;
+    gap: 3rem;
+    max-width: 72rem;
+    min-height: 34rem;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 4rem;
+    color: var(--lp-white);
+}
+
+.landing-hero__copy {
+    animation: lp-rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.landing-eyebrow {
+    margin: 0 0 0.75rem;
+    color: var(--lp-mint);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.landing-eyebrow--dark {
+    color: var(--lp-teal);
+}
+
+.landing-hero h1 {
+    margin: 0;
+    font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+.landing-hero__lead {
+    max-width: 34rem;
+    margin: 1.25rem 0 2rem;
+    color: var(--lp-mint);
+    font-size: 1.125rem;
+    line-height: 1.6;
+}
+
+.landing-hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+/* Product preview card on the right: a picture of the booked-visit experience, not real data. */
+.landing-hero__visual {
+    position: relative;
+    justify-self: center;
+    width: min(22rem, 100%);
+    animation: lp-rise 480ms 120ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.landing-preview {
+    padding: 1.75rem;
+    border: 1px solid var(--lp-soft-shadow);
+    border-radius: var(--lp-radius);
+    background: var(--lp-mint);
+    box-shadow: 0 24px 48px rgb(0 0 0 / 0.25);
+    color: var(--lp-ink);
+}
+
+.landing-preview__label {
+    margin: 0;
+    color: var(--lp-teal);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.landing-preview__title {
+    margin: 0.35rem 0 1.25rem;
+    color: var(--lp-forest);
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.landing-preview__meta {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.landing-preview__meta li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.landing-preview__meta svg,
+.landing-chip svg,
+.landing-card svg {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.landing-preview__meta svg {
+    color: var(--lp-teal);
+}
+
+.landing-preview__button {
+    display: block;
+    padding: 0.75rem;
+    border-radius: 4px;
+    background: var(--lp-white);
+    box-shadow: 0 4px 4px rgb(0 0 0 / 0.2);
+    color: var(--lp-teal);
+    font-weight: 600;
+    text-align: center;
+}
+
+.landing-chip {
+    position: absolute;
+    right: -1.5rem;
+    bottom: -1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    border-radius: 999px;
+    background: var(--lp-white);
+    box-shadow: 0 12px 24px rgb(0 0 0 / 0.2);
+    color: var(--lp-forest);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.landing-chip svg {
+    color: var(--lp-emerald);
+}
+
+/* Sections ---------------------------------------------------------------------------------------- */
+
+.landing-section {
+    position: relative;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 5rem 1.5rem;
+}
+
+.landing-section--mint {
+    max-width: none;
+    padding-inline: max(1.5rem, calc((100% - 72rem) / 2));
+    background: var(--lp-mint);
+}
+
+.landing-section h2 {
+    margin: 0 0 2.5rem;
+    color: var(--lp-forest);
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.landing-section--mint h2 {
+    margin-bottom: 2.5rem;
+}
+
+.landing-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1.25rem;
+}
+
+.landing-card {
+    padding: 1.75rem;
+    border: 1px solid rgb(6 95 70 / 0.12);
+    border-radius: 16px;
+    background: var(--lp-white);
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.landing-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px rgb(6 95 70 / 0.12);
+}
+
+.landing-card svg {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.6rem;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: var(--lp-mint);
+    color: var(--lp-forest);
+}
+
+.landing-card h3,
+.landing-steps h3,
+.landing-portals h3 {
+    margin: 1rem 0 0.5rem;
+    color: var(--lp-forest);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.landing-card p,
+.landing-steps p,
+.landing-portals p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.landing-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+.landing-steps__num {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--lp-forest);
+    color: var(--lp-mint);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.landing-portals {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+}
+
+.landing-portals article {
+    padding: 1.5rem 1.75rem 1.75rem;
+    border-top: 4px solid var(--lp-teal);
+    border-radius: 4px 4px 16px 16px;
+    background: var(--lp-white);
+}
+
+.landing-portals article:nth-child(2) {
+    border-top-color: var(--lp-emerald);
+}
+
+.landing-portals article:nth-child(3) {
+    border-top-color: var(--lp-forest);
+}
+
+.landing-portals h3 {
+    margin-top: 0;
+}
+
+.landing-cta {
+    padding: 4.5rem 1.5rem;
+    background: var(--lp-jade);
+    color: var(--lp-white);
+    text-align: center;
+}
+
+.landing-cta h2 {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    font-weight: 600;
+}
+
+.landing-cta p {
+    margin: 0.75rem 0 1.75rem;
+    font-size: 1.125rem;
+}
+
+.landing-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem 2rem;
+    padding: 2.5rem max(1.5rem, calc((100% - 72rem) / 2));
+    background: var(--lp-forest);
+    color: var(--lp-mint);
+}
+
+.landing-footer img {
+    width: 8.5rem;
+    height: auto;
+}
+
+.landing-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-right: auto;
+}
+
+.landing-footer a {
+    color: var(--lp-mint);
+    text-decoration: none;
+}
+
+.landing-footer a:hover {
+    color: var(--lp-white);
+    text-decoration: underline;
+}
+
+.landing-footer p {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+/* Responsive -------------------------------------------------------------------------------------- */
+
+@media (max-width: 60rem) {
+    .landing-top {
+        background: var(--lp-forest);
+    }
+
+    .landing-nav__links {
+        display: none;
+    }
+
+    .landing-hero {
+        grid-template-columns: 1fr;
+        gap: 3.5rem;
+        padding-bottom: 4.5rem;
+    }
+
+    .landing-steps,
+    .landing-portals {
+        grid-template-columns: 1fr;
+    }
+
+    .landing-chip {
+        right: 0;
+    }
+}
+
+@media (max-width: 30rem) {
+    .landing-nav {
+        gap: 1rem;
+        padding: 1rem;
+    }
+
+    .landing-nav__brand img {
+        width: 7.5rem;
+    }
+
+    .landing-nav__actions {
+        gap: 0.75rem;
+    }
+
+    .landing-nav__actions .landing-btn {
+        min-height: 2.5rem;
+        padding: 0 1rem;
+        font-size: 0.875rem;
+    }
+
+    .landing-hero,
+    .landing-section {
+        padding-inline: 1rem;
+    }
+
+    .landing-section {
+        padding-block: 3.5rem;
+    }
+}

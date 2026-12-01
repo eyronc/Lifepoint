@@ -9,46 +9,48 @@
 
 <PageTitle>Login · Lifepoint Medical Center</PageTitle>
 
-<main class="login-page">
-    <section class="login-card" aria-labelledby="login-title">
-        <h1 id="login-title" class="visually-hidden">Sign in to Lifepoint Medical Center</h1>
-        <img class="login-logo" src="images/lifepoint-logo.svg" alt="Lifepoint Medical Center" />
+<main class="auth-page">
+    <section class="auth-card" aria-labelledby="auth-title">
+        <h1 id="auth-title" class="visually-hidden">Sign in to Lifepoint Medical Center</h1>
+        <a href="/" class="auth-logo-link" aria-label="Lifepoint Medical Center home">
+            <img class="auth-logo" src="images/lifepoint-logo.svg" alt="" />
+        </a>
 
-        <EditForm Model="Input" FormName="login" OnValidSubmit="LoginAsync" method="post" class="login-form" novalidate>
+        <EditForm Model="Input" FormName="login" OnValidSubmit="LoginAsync" method="post" class="auth-form" novalidate>
             <FluentValidationValidator />
 
             @if (_error is not null)
             {
-                <p class="login-error" role="alert">@_error</p>
+                <p class="auth-error" role="alert">@_error</p>
             }
             else if (Registered == 1)
             {
-                <p class="login-notice" role="status">Account created. You can sign in now.</p>
+                <p class="auth-notice" role="status">Account created. You can sign in now.</p>
             }
 
-            <div class="login-field">
+            <div class="auth-field">
                 <label for="username" class="visually-hidden">Username</label>
-                <span class="login-field__icon" aria-hidden="true">
+                <span class="auth-field__icon" aria-hidden="true">
                     <svg viewBox="0 0 20 20"><rect x="0.5" y="0.5" width="19" height="19" /><circle cx="10" cy="5.833" r="3.333" /><path d="M16.667 17.5v-1.667a3.333 3.333 0 0 0-3.334-3.333H6.667a3.333 3.333 0 0 0-3.334 3.333V17.5" /></svg>
                 </span>
                 <InputText id="username" @bind-Value="Input.Username" placeholder="USERNAME" autocomplete="username" autocapitalize="none" spellcheck="false" />
             </div>
-            <ValidationMessage For="() => Input.Username" class="login-field__error" />
+            <ValidationMessage For="() => Input.Username" class="auth-field__error" />
 
-            <div class="login-field">
+            <div class="auth-field">
                 <label for="password" class="visually-hidden">Password</label>
-                <span class="login-field__icon" aria-hidden="true">
+                <span class="auth-field__icon" aria-hidden="true">
                     <svg viewBox="0 0 20 20"><rect x="0.5" y="0.5" width="19" height="19" /><rect x="4.167" y="9.167" width="11.667" height="9.167" rx="1.667" /><path d="M5.833 9.167V5.833a4.167 4.167 0 0 1 8.334 0v3.334" /></svg>
                 </span>
                 <InputText id="password" type="password" @bind-Value="Input.Password" placeholder="PASSWORD" autocomplete="current-password" />
             </div>
-            <ValidationMessage For="() => Input.Password" class="login-field__error" />
+            <ValidationMessage For="() => Input.Password" class="auth-field__error" />
 
-            <button type="submit" class="login-button">LOGIN</button>
-            <a class="login-forgot" href="forgot-password">Forgot password?</a>
+            <button type="submit" class="auth-button">LOGIN</button>
+            <a class="auth-forgot" href="forgot-password">Forgot password?</a>
         </EditForm>
 
-        <p class="login-footer">Don't have an account? <a href="register">Register</a></p>
+        <p class="auth-footer">Don't have an account? <a href="register">Register</a></p>
     </section>
 </main>
 
@@ -97,5 +99,5 @@
     internal static string SafeReturnUrl(string? returnUrl) =>
         !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//") && !returnUrl.StartsWith("/\\")
             ? returnUrl
-            : "/";
+            : "/dashboard";
 }
