@@ -70,13 +70,14 @@ setting name becomes `__` in a variable name.
 |---|---|---|---|
 | `ConnectionStrings__lifepointdb` | api | from `POSTGRES_PASSWORD` | Database connection. |
 | `Jwt__SigningKey` | api | required | Signs sign-in tokens (base64, 32+ bytes). Changing it signs everyone out. |
-| `Database__MigrateOnStartup` | api | `true` in compose | Apply migrations and seed roles on start. |
+| `Database__MigrateOnStartup` | api | `true` in compose | Apply migrations and seed roles on start. Instances starting together take turns under a PostgreSQL advisory lock. |
 | `SeedAdmin__*` | api | empty | First Admin account. |
-| `RateLimiting__AuthPerMinute` | api | 60 | Sign-in calls per minute per caller IP. All browsers arrive from the Web container's address, so raise it for a busy clinic. |
+| `RateLimiting__AuthPerMinute` | api | 20 | Sign-in calls per minute per browser IP. The Web app forwards each browser's IP with its sign-in calls. |
 | `RateLimiting__SignInPerMinute` | web | 10 | Sign-in form posts per minute per browser IP. |
 | `Clinic__TimeZone` | api, web | `Asia/Manila` | The clinic's wall clock. Set the same value on both. |
 | `DataProtection__KeysPath` | web | `/keys` | Where the sign-in cookie keys are kept (a volume). |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | web | `true` | Trust Caddy's `X-Forwarded-*` headers, so rate limits see browser IPs and cookies are `Secure`. Only safe because `web` isn't published. |
+| `ForwardedHeaders__KnownNetworks__0` | api, web | `DOCKER_SUBNET` | The only network whose `X-Forwarded-*` headers are believed: Caddy's for the Web app, the Web app's for the API. Rate limits then see browser IPs, cookies are `Secure`, and no one else can spoof either. |
+| `DOCKER_SUBNET` | compose | `172.28.0.0/24` | The containers' private network. Change it only if it clashes with a host network. |
 | `Video__IceServers__0__*` | web | empty | TURN server for video visits (below). |
 
 ## Video visits in production
@@ -94,8 +95,9 @@ Video needs two things the single-host setup doesn't provide by default:
 
 The compose file targets one host. To run more than one API or Web instance:
 
-- Set `Database__MigrateOnStartup` to `false` and run migrations as a separate deploy step (an EF Core migration
-  bundle: `dotnet ef migrations bundle -p src/Lifepoint.Infrastructure -s src/Lifepoint.Api`).
+- Migrations on start stay safe with several API instances (they take turns under an advisory lock), but a
+  separate deploy step gives you a clear point to stop on failure: set `Database__MigrateOnStartup` to `false` and
+  run an EF Core migration bundle (`dotnet ef migrations bundle -p src/Lifepoint.Infrastructure -s src/Lifepoint.Api`).
 - Share the Web app's `/keys` between instances (a shared volume, or Data Protection keys in Redis or a database).
 - Add the video backplane above, and sticky sessions for Blazor circuits at the load balancer.
 - Use a managed PostgreSQL with automated backups.

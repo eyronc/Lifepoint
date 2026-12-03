@@ -82,6 +82,7 @@ jobs:
           echo "$headers"
           echo "$headers" | grep -qi "^HTTP/.* 200"
           echo "$headers" | grep -qi "^content-security-policy: default-src 'self'"
+          if echo "$headers" | grep -qi "^server: kestrel"; then echo "::error::Kestrel Server header is exposed"; exit 1; fi
 
       - name: API migrated the database, seeded the admin and issues tokens
         run: |

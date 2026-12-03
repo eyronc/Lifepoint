@@ -36,8 +36,10 @@ services:
       ConnectionStrings__lifepointdb: Host=db;Port=5432;Database=lifepoint;Username=lifepoint;Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in deploy/.env}
       Clinic__TimeZone: ${CLINIC_TIME_ZONE:-Asia/Manila}
-      # One API instance applies migrations and seeds the roles on start (see docs/deploy.md).
+      # Applies migrations and seeds the roles on start; instances take turns under a database lock.
       Database__MigrateOnStartup: "true"
+      # Believe X-Forwarded-For (the browser's IP, sent by the Web app) only from this network.
+      ForwardedHeaders__KnownNetworks__0: ${DOCKER_SUBNET:-172.28.0.0/24}
       # Creates the first Admin on start if it doesn't exist; never changes an existing password.
       SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-}
       SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
@@ -52,8 +54,9 @@ services:
       - api
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      # Trust X-Forwarded-For/-Proto from Caddy, so rate limits see the browser's IP and cookies are marked Secure.
-      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # Believe X-Forwarded-For/-Proto only from this network (Caddy), so rate limits see the browser's IP and
+      # cookies are marked Secure; nobody outside it can spoof them.
+      ForwardedHeaders__KnownNetworks__0: ${DOCKER_SUBNET:-172.28.0.0/24}
       Api__BaseUrl: http://api:8080/
       Clinic__TimeZone: ${CLINIC_TIME_ZONE:-Asia/Manila}
       DataProtection__KeysPath: /keys
@@ -79,6 +82,14 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+
+networks:
+  default:
+    # A fixed subnet, so the apps can trust forwarded headers from this network only. Change DOCKER_SUBNET if it
+    # clashes with a network the host already uses.
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-172.28.0.0/24}
 
 volumes:
   db-data:

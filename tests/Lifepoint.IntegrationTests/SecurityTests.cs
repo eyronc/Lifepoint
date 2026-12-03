@@ -169,3 +169,32 @@ public sealed class SeedAdminTests(PostgresFixture fx)
         login.Value.FullName.Should().Be("Lifepoint Administrator");
     }
 }
+
+[Collection(nameof(PostgresCollection))]
+public sealed class StartupInitializationTests(PostgresFixture fx)
+{
+    [Fact]
+    public async Task Several_instances_starting_at_once_initialise_the_database_without_clashing()
+    {
+        // Four API replicas booting together, all told to create the same first admin.
+        var username = $"boot.{Guid.NewGuid():N}"[..20];
+        var settings = new Dictionary<string, string?>
+        {
+            ["SeedAdmin:Username"] = username,
+            ["SeedAdmin:Password"] = "Str0ngPassword",
+        };
+        var instances = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => TestServices.BuildAsync(fx.ConnectionString, fx.CurrentUser, settings)));
+        try
+        {
+            await Task.WhenAll(instances.Select(s => Lifepoint.Infrastructure.Persistence.DatabaseInitializer.InitializeAsync(s)));
+
+            await using var db = fx.CreateContext();
+            (await db.Users.CountAsync(u => u.UserName == username)).Should().Be(1);
+            (await db.Roles.CountAsync()).Should().Be(Roles.All.Count);
+        }
+        finally
+        {
+            foreach (var s in instances) await s.DisposeAsync();
+        }
+    }
+}
