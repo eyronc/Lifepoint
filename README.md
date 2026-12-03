@@ -5,16 +5,27 @@
 **Telemedicine and clinic appointments in one system.**<br>
 Patients book in-person or video visits, the front desk runs one shared calendar, and doctors write notes and issue official prescriptions.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/eyronc/Lifepoint/ci.yml?branch=main&event=push&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/eyronc/Lifepoint/actions/workflows/ci.yml?query=branch%3Amain)
-[![Dependency scan](https://img.shields.io/github/actions/workflow/status/eyronc/Lifepoint/dependency-scan.yml?branch=main&event=push&style=flat-square&logo=dependabot&logoColor=white&label=dependencies)](https://github.com/eyronc/Lifepoint/actions/workflows/dependency-scan.yml?query=branch%3Amain)
-<br>
-[![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![Blazor](https://img.shields.io/badge/Blazor-Web_App-512BD4?style=flat-square&logo=blazor&logoColor=white)](https://learn.microsoft.com/aspnet/core/blazor/)
-[![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![WebRTC](https://img.shields.io/badge/WebRTC-video_visits-333333?style=flat-square&logo=webrtc&logoColor=white)](#video-visits)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](#deploy)
+<p>
+<a href="https://github.com/eyronc/Lifepoint/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/eyronc/Lifepoint/ci.yml?branch=main&event=push&style=for-the-badge&logo=githubactions&logoColor=white&label=CI&labelColor=065F46"></a>
+<a href="https://github.com/eyronc/Lifepoint/actions/workflows/dependency-scan.yml?query=branch%3Amain"><img alt="Dependency scan" src="https://img.shields.io/github/actions/workflow/status/eyronc/Lifepoint/dependency-scan.yml?branch=main&event=push&style=for-the-badge&logo=dependabot&logoColor=white&label=dependencies&labelColor=065F46"></a>
+</p>
 
-[Features](#what-it-does) · [Screens](#screens) · [Run it](#run-it) · [Security](#security) · [Deploy](#deploy) · [Tests](#tests)
+<p>
+<a href="https://dotnet.microsoft.com/"><img alt=".NET 10" src="https://img.shields.io/badge/.NET_10_LTS-512BD4?style=for-the-badge&logo=dotnet&logoColor=white"></a>
+<a href="https://learn.microsoft.com/aspnet/core/blazor/"><img alt="Blazor" src="https://img.shields.io/badge/Blazor-5C2D91?style=for-the-badge&logo=blazor&logoColor=white"></a>
+<a href="https://www.postgresql.org/"><img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL_17-336791?style=for-the-badge&logo=postgresql&logoColor=white"></a>
+<a href="#video-visits"><img alt="WebRTC video visits" src="https://img.shields.io/badge/WebRTC_video-333333?style=for-the-badge&logo=webrtc&logoColor=white"></a>
+<a href="#deploy"><img alt="Docker ready" src="https://img.shields.io/badge/Docker_ready-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
+</p>
+
+<p>
+<a href="#what-it-does"><img alt="Features" src="https://img.shields.io/badge/Features-1CA4AC?style=for-the-badge"></a>
+<a href="#screens"><img alt="Screens" src="https://img.shields.io/badge/Screens-1CA4AC?style=for-the-badge"></a>
+<a href="#run-it"><img alt="Run it" src="https://img.shields.io/badge/Run_it-1CA4AC?style=for-the-badge"></a>
+<a href="#security"><img alt="Security" src="https://img.shields.io/badge/Security-1CA4AC?style=for-the-badge"></a>
+<a href="#deploy"><img alt="Deploy" src="https://img.shields.io/badge/Deploy-1CA4AC?style=for-the-badge"></a>
+<a href="#tests"><img alt="Tests" src="https://img.shields.io/badge/Tests-1CA4AC?style=for-the-badge"></a>
+</p>
 
 </div>
 
