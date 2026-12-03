@@ -65,13 +65,16 @@ public abstract class AuthorizedApiClient(HttpClient http, AuthenticationStatePr
             .Where(p => !string.IsNullOrWhiteSpace(p.Value))
             .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!.Trim())}"));
 
-    /// <summary>Downloads a file (e.g. a PDF). Value is null on failure.</summary>
-    protected async Task<ApiResult<ApiFile>> DownloadAsync(string path, CancellationToken ct)
+    /// <summary>
+    /// Downloads a file (e.g. a PDF). Pass <paramref name="token"/> when calling outside a Blazor circuit (a plain
+    /// HTTP endpoint); otherwise the signed-in user's token is used. Value is null on failure.
+    /// </summary>
+    protected async Task<ApiResult<ApiFile>> DownloadAsync(string path, string? token, CancellationToken ct)
     {
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, path);
-            var token = (await authState.GetAuthenticationStateAsync()).User.FindFirst("access_token")?.Value;
+            token ??= (await authState.GetAuthenticationStateAsync()).User.FindFirst("access_token")?.Value;
             if (string.IsNullOrEmpty(token)) return new(default, SessionExpired);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 

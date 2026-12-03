@@ -72,7 +72,35 @@
                         {
                             <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _confirmingId = a.Id" aria-label="Cancel visit on @Clinic.DateTime(a.StartsAt)">Cancel</button>
                         }
+                        @if (a.Status == VisitStatus.Completed)
+                        {
+                            <button type="button" class="adm-btn adm-btn--small" aria-expanded="@(_summary?.Appointment.Id == a.Id)" @onclick="() => ToggleSummaryAsync(a)">
+                                @(_summary?.Appointment.Id == a.Id ? "Hide summary" : "Visit summary")
+                            </button>
+                        }
                     </div>
+                    @if (_summary?.Appointment.Id == a.Id)
+                    {
+                        <div class="vs-summary">
+                            <h3>Doctor's plan</h3>
+                            <p>@(string.IsNullOrWhiteSpace(_summary.Plan) ? "No plan recorded." : _summary.Plan)</p>
+                            @if (_summary.Prescription is { } rx)
+                            {
+                                <h3>Prescription</h3>
+                                <ol class="vs-rx">
+                                    @foreach (var i in rx.Items)
+                                    {
+                                        <li><strong>@i.Drug</strong> @i.Dosage · @i.Frequency · @i.Duration @(i.Instructions is null ? "" : $"({i.Instructions})")</li>
+                                    }
+                                </ol>
+                                <a class="adm-btn adm-btn--primary" href="files/prescriptions/@a.Id" target="_blank" rel="noopener">Download official PDF</a>
+                            }
+                            else
+                            {
+                                <p class="adm-table__sub">No medicines were prescribed.</p>
+                            }
+                        </div>
+                    }
                 </li>
             }
         </ul>
@@ -101,6 +129,20 @@
         var result = await Api.ListMyAppointmentsAsync(_scope);
         _error = result.Error;
         _items = result.Value ?? [];
+    }
+
+    private VisitSummaryDto? _summary;
+
+    private async Task ToggleSummaryAsync(AppointmentDto a)
+    {
+        if (_summary?.Appointment.Id == a.Id)
+        {
+            _summary = null;
+            return;
+        }
+        var result = await Api.GetMyVisitSummaryAsync(a.Id);
+        _error = result.Error;
+        _summary = result.Value;
     }
 
     private static bool CanCancel(AppointmentDto a) =>

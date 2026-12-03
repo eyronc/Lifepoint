@@ -1,6 +1,8 @@
 using Lifepoint.Application.Booking;
+using Lifepoint.Application.Clinical;
 using Lifepoint.Shared.Auth;
 using Lifepoint.Shared.Booking;
+using Lifepoint.Shared.Clinical;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +47,20 @@ public sealed class PatientPortalController(ISender sender) : ControllerBase
     {
         var booked = await sender.Send(new BookMyAppointmentCommand(request), ct);
         return CreatedAtAction(nameof(Appointment), new { id = booked.Id }, booked);
+    }
+
+    /// <summary>The plan and prescription of a completed visit.</summary>
+    [HttpGet("appointments/{id:guid}/summary")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<VisitSummaryDto> Summary(Guid id, CancellationToken ct) => sender.Send(new GetMyVisitSummaryQuery(id), ct);
+
+    [HttpGet("appointments/{id:guid}/prescription.pdf")]
+    [Produces("application/pdf")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PrescriptionPdf(Guid id, CancellationToken ct)
+    {
+        var pdf = await sender.Send(new GetPrescriptionPdfQuery(id), ct);
+        return File(pdf.Content, "application/pdf", pdf.FileName);
     }
 
     [HttpPost("appointments/{id:guid}/cancel")]

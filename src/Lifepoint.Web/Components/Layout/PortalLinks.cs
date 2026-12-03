@@ -22,6 +22,7 @@ public static class PortalLinks
         (Roles.Staff, new("frontdesk", "Front desk", "The live calendar: check-in, walk-ins, bookings.")),
         (Roles.Staff, new("frontdesk/patients", "Patient records", "Find, register and update patients.")),
         (Roles.Admin, new("frontdesk", "Front desk", "Stand in at the front desk.")),
+        (Roles.Doctor, new("doctor", "My day", "Your visits today: who is waiting, notes and prescriptions.")),
         (Roles.Doctor, new("doctor/schedule", "My schedule", "Your weekly hours, leave and open slots.")),
     ];
 

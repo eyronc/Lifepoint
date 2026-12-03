@@ -62,6 +62,20 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+// Prescription PDFs: the browser can't send the API token, so the Web app fetches the file with the signed-in
+// user's token and streams it back. The API decides who may see it (that visit's patient or doctor only).
+app.MapGet("/files/prescriptions/{appointmentId:guid}", async (Guid appointmentId, HttpContext ctx, PortalApiClient api) =>
+{
+    var token = ctx.User.FindFirst("access_token")?.Value;
+    if (string.IsNullOrEmpty(token)) return Results.Unauthorized();
+
+    var asDoctor = ctx.User.IsInRole(Roles.Doctor) && !ctx.User.IsInRole(Roles.Patient);
+    var file = await api.DownloadPrescriptionAsync(appointmentId, asDoctor, token, ctx.RequestAborted);
+    return file.Value is { } pdf
+        ? Results.File(pdf.Content, pdf.ContentType, pdf.FileName)
+        : Results.NotFound(file.Error);
+}).RequireAuthorization();
+
 app.MapPost("/account/logout", async (HttpContext ctx) =>
 {
     await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
