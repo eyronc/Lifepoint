@@ -105,3 +105,21 @@ public sealed class UpdatePatientProfileRequestValidator : AbstractValidator<Upd
         RuleFor(x => x.MedicalHistory).MaximumLength(BookingLimits.MedicalHistoryMaxLength);
     }
 }
+
+/// <summary>Video visit rules the UI needs (mirrors Appointment.WaitingRoomOpensBefore in the domain).</summary>
+public static class VideoVisits
+{
+    public static readonly TimeSpan WaitingRoomOpensBefore = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// True while the patient may enter the online waiting room, or rejoin it once there (a running-late doctor can
+    /// still be on the call after the slot ends).
+    /// </summary>
+    public static bool CanJoin(AppointmentDto a, DateTimeOffset now) =>
+        a.Type == VisitType.Telemedicine && a.Status switch
+        {
+            VisitStatus.Scheduled => now >= a.StartsAt - WaitingRoomOpensBefore && now < a.EndsAt,
+            VisitStatus.CheckedIn or VisitStatus.InProgress => true,
+            _ => false,
+        };
+}

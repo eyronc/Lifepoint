@@ -69,6 +69,28 @@ public sealed class Appointment : Entity, IAuditable
         Raise(new PatientCheckedIn(Id, DoctorId, PatientId));
     }
 
+    /// <summary>How early before a video visit the patient may enter the online waiting room.</summary>
+    public static readonly TimeSpan WaitingRoomOpensBefore = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// The online check-in of a video visit: the patient says they are ready, from <see cref="WaitingRoomOpensBefore"/>
+    /// the start until the slot ends. Repeating it once checked in (a reopened tab, a dropped call) changes nothing.
+    /// </summary>
+    public void JoinWaitingRoom(DateTimeOffset now)
+    {
+        if (Type != AppointmentType.Telemedicine)
+            throw new DomainException("Only video visits have an online waiting room. Check in at the front desk.");
+        if (Status is AppointmentStatus.CheckedIn or AppointmentStatus.InProgress)
+            return;
+        if (Status != AppointmentStatus.Scheduled)
+            throw new DomainException("This visit is no longer open.");
+        if (now < StartsAt - WaitingRoomOpensBefore)
+            throw new DomainException($"The waiting room opens {WaitingRoomOpensBefore.TotalMinutes:0} minutes before your visit.");
+        if (now >= EndsAt)
+            throw new DomainException("This visit's time has passed. Book a new one.");
+        CheckIn(now);
+    }
+
     public void Start() => TransitionTo(AppointmentStatus.InProgress);
 
     public void Complete() => TransitionTo(AppointmentStatus.Completed);

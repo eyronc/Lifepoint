@@ -1,0 +1,71 @@
+@page "/visits/{AppointmentId:guid}/call"
+@attribute [Authorize(Roles = Roles.Patient)]
+@rendermode InteractiveServer
+@using Lifepoint.Web.Services.Video
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>Video visit · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <a class="adm-back" href="appointments">← My appointments</a>
+
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_visit is { } a)
+    {
+        <header class="adm-header">
+            <div>
+                <h1>Video visit with @a.DoctorName</h1>
+                <p>@Clinic.DateTime(a.StartsAt) · @a.SpecialtyName @(a.Reason is null ? "" : $"· {a.Reason}")</p>
+            </div>
+            <div class="vs-tags"><StatusBadge Status="a.Status" /></div>
+        </header>
+
+        @if (a.Status is VisitStatus.CheckedIn or VisitStatus.InProgress)
+        {
+            <p class="vc-hint">
+                @(a.Status == VisitStatus.CheckedIn
+                    ? $"You're in the waiting room. {a.DoctorName} will join when your visit starts; keep this page open."
+                    : "Your visit has started.")
+            </p>
+            <VideoCall AppointmentId="a.Id" Role="VideoRole.Patient" PeerName="@a.DoctorName" OnPeerJoined="RefreshAsync" OnPeerLeft="RefreshAsync" />
+        }
+        else if (a.Status == VisitStatus.Completed)
+        {
+            <div class="adm-card adm-empty">
+                Your visit is complete. The doctor's plan and any prescription are in <a href="appointments">My appointments</a>, under Past.
+            </div>
+        }
+        else
+        {
+            <div class="adm-card adm-empty">This visit isn't open for a call. Join from <a href="appointments">My appointments</a> when it's time.</div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid AppointmentId { get; set; }
+
+    private AppointmentDto? _visit;
+    private string? _error;
+
+    // Only the API decides whether this visit is the patient's own; anything else comes back as not found.
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetMyAppointmentAsync(AppointmentId);
+        _error = result.Error;
+        _visit = result.Value is { Type: VisitType.Telemedicine } v ? v : null;
+        if (result.Value is { Type: VisitType.InClinic }) _error = "This is a clinic visit, so it has no video call.";
+    }
+
+    /// <summary>The doctor joined (the visit started) or left (completed, or they will be back).</summary>
+    private async Task RefreshAsync()
+    {
+        var result = await Api.GetMyAppointmentAsync(AppointmentId);
+        if (result.Value is { } v) _visit = v;
+    }
+}

@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inject PortalApiClient Api
 @inject ClinicTime Clinic
+@inject NavigationManager Nav
 
 <PageTitle>My appointments · Lifepoint</PageTitle>
 
@@ -71,6 +72,21 @@
                         else if (CanCancel(a))
                         {
                             <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _confirmingId = a.Id" aria-label="Cancel visit on @Clinic.DateTime(a.StartsAt)">Cancel</button>
+                        }
+                        @if (VideoVisits.CanJoin(a, DateTimeOffset.UtcNow))
+                        {
+                            @if (a.Status == VisitStatus.Scheduled)
+                            {
+                                <button type="button" class="adm-btn adm-btn--small adm-btn--primary" disabled="@_busy" @onclick="() => JoinAsync(a)">I'm ready: join the waiting room</button>
+                            }
+                            else
+                            {
+                                <a class="adm-btn adm-btn--small adm-btn--primary" href="visits/@a.Id/call">Rejoin video call</a>
+                            }
+                        }
+                        else if (a.Type == VisitType.Telemedicine && a.Status == VisitStatus.Scheduled && a.EndsAt > DateTimeOffset.UtcNow)
+                        {
+                            <span class="adm-table__sub">Waiting room opens at @Clinic.Time(a.StartsAt - VideoVisits.WaitingRoomOpensBefore)</span>
                         }
                         @if (a.Status == VisitStatus.Completed)
                         {
@@ -147,6 +163,21 @@
 
     private static bool CanCancel(AppointmentDto a) =>
         a.Status == VisitStatus.Scheduled && a.StartsAt > DateTimeOffset.UtcNow;
+
+    /// <summary>Checks the patient in online, then opens the call page (the waiting room until the doctor joins).</summary>
+    private async Task JoinAsync(AppointmentDto a)
+    {
+        _busy = true;
+        var result = await Api.JoinWaitingRoomAsync(a.Id);
+        _busy = false;
+        if (result.Succeeded)
+        {
+            Nav.NavigateTo($"visits/{a.Id}/call");
+            return;
+        }
+        _error = result.Error;
+        await LoadAsync();
+    }
 
     private async Task CancelAsync(AppointmentDto a)
     {

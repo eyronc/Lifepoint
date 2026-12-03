@@ -4,6 +4,7 @@ using FluentValidation;
 using Lifepoint.Shared.Auth;
 using Lifepoint.Web.Components;
 using Lifepoint.Web.Services;
+using Lifepoint.Web.Services.Video;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -43,6 +44,10 @@ void ConfigureApi(HttpClient c)
 builder.Services.AddHttpClient<LifepointApiClient>(ConfigureApi);
 builder.Services.AddHttpClient<AdminApiClient>(ConfigureApi);
 builder.Services.AddHttpClient<PortalApiClient>(ConfigureApi);
+
+// Video visits: WebRTC signalling relayed between the two circuits of a call. In memory, so one Web instance only.
+builder.Services.Configure<VideoCallOptions>(builder.Configuration.GetSection(VideoCallOptions.SectionName));
+builder.Services.AddSingleton<VideoRoomBroker>();
 
 var app = builder.Build();
 

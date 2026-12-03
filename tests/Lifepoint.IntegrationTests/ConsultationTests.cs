@@ -146,6 +146,53 @@ public sealed class ConsultationTests(PostgresFixture fx)
     }
 
     [Fact]
+    public async Task Video_visit_starts_after_the_patient_says_they_are_ready_online()
+    {
+        var (doctor, doctorUser) = await NewDoctorAsync();
+        var (_, patientUser) = await NewOnlinePatientAsync();
+        var (_, otherPatientUser) = await NewOnlinePatientAsync();
+        var slot = (await Send(new GetAvailabilityQuery(doctor.Id, null, 1))).Days.Single().Slots.First();
+
+        SignIn(patientUser);
+        var visit = await Send(new BookMyAppointmentCommand(new BookAppointmentRequest
+        {
+            DoctorId = doctor.Id, StartsAt = slot.StartsAt, Type = VisitType.Telemedicine, Reason = "Rash follow-up",
+        }));
+
+        SignIn(otherPatientUser);
+        await FluentActions.Awaiting(() => Send(new JoinWaitingRoomCommand(visit.Id))).Should().ThrowAsync<NotFoundException>();
+
+        SignIn(doctorUser);
+        await FluentActions.Awaiting(() => Send(new StartVisitCommand(visit.Id)))
+            .Should().ThrowAsync<DomainException>().WithMessage("*waiting room*");
+
+        SignIn(patientUser);
+        var ready = await Send(new JoinWaitingRoomCommand(visit.Id));
+        ready.Status.Should().Be(VisitStatus.CheckedIn);
+        ready.PatientReady.Should().BeTrue();
+        (await Send(new JoinWaitingRoomCommand(visit.Id))).Status.Should().Be(VisitStatus.CheckedIn, "rejoining from another tab is fine");
+
+        SignIn(doctorUser);
+        (await Send(new GetMyDayQuery(null))).Single(a => a.Id == visit.Id).PatientReady.Should().BeTrue();
+        (await Send(new StartVisitCommand(visit.Id))).Appointment.Status.Should().Be(VisitStatus.InProgress);
+
+        SignIn(patientUser);
+        (await Send(new JoinWaitingRoomCommand(visit.Id))).Status.Should().Be(VisitStatus.InProgress, "a dropped call can be rejoined");
+    }
+
+    [Fact]
+    public async Task Clinic_visits_cannot_check_in_online()
+    {
+        var (doctor, _) = await NewDoctorAsync();
+        var (patientId, patientUser) = await NewOnlinePatientAsync();
+        var visit = await BookTodayAsync(doctor.Id, patientId);
+
+        SignIn(patientUser);
+        await FluentActions.Awaiting(() => Send(new JoinWaitingRoomCommand(visit.Id)))
+            .Should().ThrowAsync<DomainException>().WithMessage("*front desk*");
+    }
+
+    [Fact]
     public async Task Doctors_and_patients_only_reach_their_own_visits()
     {
         var (doctor, doctorUser) = await NewDoctorAsync();

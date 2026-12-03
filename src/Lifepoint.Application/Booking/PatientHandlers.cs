@@ -21,6 +21,9 @@ public sealed record GetMyAppointmentQuery(Guid Id) : IRequest<AppointmentDto>;
 /// <summary>Patients can cancel their own visit until it starts, unless it is already under way.</summary>
 public sealed record CancelMyAppointmentCommand(Guid Id) : IRequest<AppointmentDto>;
 
+/// <summary>"I'm ready": the online check-in of the patient's own video visit (see Appointment.JoinWaitingRoom).</summary>
+public sealed record JoinWaitingRoomCommand(Guid Id) : IRequest<AppointmentDto>;
+
 /// <summary>Everything a signed-in patient does to their own data. The patient is always the current user.</summary>
 internal sealed class PatientHandlers(
     IApplicationDbContext db, ICurrentUser currentUser, IIdentityService identity, AppointmentBooker booker, TimeProvider clock) :
@@ -29,7 +32,8 @@ internal sealed class PatientHandlers(
     IRequestHandler<BookMyAppointmentCommand, AppointmentDto>,
     IRequestHandler<ListMyAppointmentsQuery, IReadOnlyList<AppointmentDto>>,
     IRequestHandler<GetMyAppointmentQuery, AppointmentDto>,
-    IRequestHandler<CancelMyAppointmentCommand, AppointmentDto>
+    IRequestHandler<CancelMyAppointmentCommand, AppointmentDto>,
+    IRequestHandler<JoinWaitingRoomCommand, AppointmentDto>
 {
     public async Task<PatientProfileDto> Handle(GetMyPatientProfileQuery query, CancellationToken ct) =>
         await ToDtoAsync(await CurrentPatientAsync(ct), ct);
@@ -90,6 +94,17 @@ internal sealed class PatientHandlers(
             throw new Domain.Common.DomainException("This visit has already started. Contact the clinic to change it.");
 
         appointment.Cancel();
+        await db.SaveChangesAsync(ct);
+        return await db.Appointments.AsNoTracking().Where(a => a.Id == appointment.Id).SelectDto().FirstAsync(ct);
+    }
+
+    public async Task<AppointmentDto> Handle(JoinWaitingRoomCommand command, CancellationToken ct)
+    {
+        var patient = await CurrentPatientAsync(ct);
+        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == command.Id && a.PatientId == patient.Id, ct)
+            ?? throw new NotFoundException("Appointment", command.Id);
+
+        appointment.JoinWaitingRoom(clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return await db.Appointments.AsNoTracking().Where(a => a.Id == appointment.Id).SelectDto().FirstAsync(ct);
     }
