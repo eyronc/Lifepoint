@@ -1,0 +1,38 @@
+@page "/doctor/schedule"
+@attribute [Authorize(Roles = Roles.Doctor)]
+@rendermode InteractiveServer
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>My schedule · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <header class="adm-header">
+        <div>
+            <h1>My schedule</h1>
+            <p>Your weekly hours and leave, in @Clinic.TimeZoneId time. The clinic administrator manages these; contact them for changes.</p>
+        </div>
+    </header>
+
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+    @if (_schedule is not null)
+    {
+        <ScheduleSummary Schedule="_schedule" />
+        <AvailabilityStrip DoctorId="_schedule.DoctorId" />
+    }
+</div>
+
+@code {
+    private DoctorScheduleDto? _schedule;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetMyScheduleAsync();
+        _error = result.Error;
+        _schedule = result.Value;
+    }
+}

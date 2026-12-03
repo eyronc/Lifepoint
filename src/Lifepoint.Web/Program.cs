@@ -1,3 +1,4 @@
+using Lifepoint.Shared.Scheduling;
 using System.Security.Claims;
 using FluentValidation;
 using Lifepoint.Shared.Auth;
@@ -12,6 +13,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>(ServiceLifetime.Singleton);
+builder.Services.AddSingleton(new ClinicTime(builder.Configuration[ClinicTime.ConfigKey]));
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
@@ -40,6 +42,7 @@ void ConfigureApi(HttpClient c)
 }
 builder.Services.AddHttpClient<LifepointApiClient>(ConfigureApi);
 builder.Services.AddHttpClient<AdminApiClient>(ConfigureApi);
+builder.Services.AddHttpClient<PortalApiClient>(ConfigureApi);
 
 var app = builder.Build();
 

@@ -1,3 +1,4 @@
+using Lifepoint.Shared.Scheduling;
 using Lifepoint.Application;
 using Lifepoint.Application.Abstractions;
 using Lifepoint.Infrastructure;
@@ -26,6 +27,7 @@ internal static class TestServices
         services.AddLogging();
         services.AddApplication();
         services.AddInfrastructure(config, isDevelopment: true);
+        services.AddSingleton(new ClinicTime());
         services.AddSingleton(Substitute.For<ICurrentUser>());
         configure?.Invoke(services);
         var provider = services.BuildServiceProvider();

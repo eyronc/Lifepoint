@@ -16,6 +16,7 @@ public static class PortalLinks
         (Roles.Admin, new("admin/doctors", "Doctors", "Add doctors, edit their details and deactivate them.")),
         (Roles.Admin, new("admin/specialties", "Specialties", "The specialties patients choose from when booking.")),
         (Roles.Admin, new("admin/staff", "Staff", "Front-desk accounts.")),
+        (Roles.Doctor, new("doctor/schedule", "My schedule", "Your weekly hours, leave and open slots.")),
     ];
 
     /// <summary>Links for every role the user holds, in list order, without duplicates.</summary>

@@ -1,0 +1,50 @@
+@inject ClinicTime Clinic
+
+<div class="sch-summary">
+    <section class="adm-card sch-block" aria-labelledby="@($"{IdPrefix}-hours")">
+        <h2 id="@($"{IdPrefix}-hours")">Weekly hours</h2>
+        @if (Schedule.WeeklyHours.Count == 0)
+        {
+            <p class="adm-empty">No working hours set, so there is nothing to book.</p>
+        }
+        else
+        {
+            <ul class="sch-list">
+                @foreach (var h in Schedule.WeeklyHours)
+                {
+                    <li><strong>@ClinicFormat.DayName(h.Day)</strong> <span>@ClinicFormat.Time(h.Start) – @ClinicFormat.Time(h.End)</span> <span class="adm-table__sub">@h.SlotMinutes-minute slots</span></li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="adm-card sch-block" aria-labelledby="@($"{IdPrefix}-leave")">
+        <h2 id="@($"{IdPrefix}-leave")">Upcoming leave</h2>
+        @if (Schedule.UpcomingLeave.Count == 0)
+        {
+            <p class="adm-empty">No leave planned.</p>
+        }
+        else
+        {
+            <ul class="sch-list">
+                @foreach (var l in Schedule.UpcomingLeave)
+                {
+                    <li>
+                        <strong>@Clinic.LeaveDays(l)</strong>
+                        @if (!string.IsNullOrWhiteSpace(l.Reason)) { <span>@l.Reason</span> }
+                        @if (OnRemoveLeave.HasDelegate)
+                        {
+                            <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => OnRemoveLeave.InvokeAsync(l)" aria-label="Remove leave @Clinic.LeaveDays(l)">Remove</button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DoctorScheduleDto Schedule { get; set; } = null!;
+    [Parameter] public EventCallback<LeaveDto> OnRemoveLeave { get; set; }
+    [Parameter] public string IdPrefix { get; set; } = "sch";
+}

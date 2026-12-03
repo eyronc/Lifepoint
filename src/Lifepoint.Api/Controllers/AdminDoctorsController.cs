@@ -1,5 +1,7 @@
 using Lifepoint.Application.Admin;
+using Lifepoint.Application.Scheduling;
 using Lifepoint.Shared.Admin;
+using Lifepoint.Shared.Scheduling;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -46,4 +48,27 @@ public sealed class AdminDoctorsController(ISender sender) : AdminControllerBase
     [HttpPost("{id:guid}/reactivate")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<DoctorDto> Reactivate(Guid id, CancellationToken ct) => sender.Send(new SetDoctorActiveCommand(id, true), ct);
+
+    [HttpGet("{id:guid}/schedule")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<DoctorScheduleDto> Schedule(Guid id, CancellationToken ct) => sender.Send(new GetDoctorScheduleQuery(id), ct);
+
+    /// <summary>Replaces the doctor's weekly hours. An empty list means they take no bookings.</summary>
+    [HttpPut("{id:guid}/schedule/weekly")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<DoctorScheduleDto> SaveWeeklyHours(Guid id, SaveWeeklyHoursRequest request, CancellationToken ct) =>
+        sender.Send(new SaveWeeklyHoursCommand(id, request), ct);
+
+    [HttpPost("{id:guid}/leave")]
+    [ProducesResponseType<AddLeaveResult>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddLeave(Guid id, AddLeaveRequest request, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, await sender.Send(new AddLeaveCommand(id, request), ct));
+
+    [HttpDelete("{id:guid}/leave/{leaveId:guid}")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<DoctorScheduleDto> RemoveLeave(Guid id, Guid leaveId, CancellationToken ct) =>
+        sender.Send(new RemoveLeaveCommand(id, leaveId), ct);
 }

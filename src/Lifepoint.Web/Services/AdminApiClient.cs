@@ -1,21 +1,13 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Lifepoint.Shared.Admin;
+using Lifepoint.Shared.Scheduling;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Lifepoint.Web.Services;
 
-/// <summary>
-/// Typed client for the Admin endpoints of Lifepoint.Api. Sends the signed-in user's API token (kept in the
-/// "access_token" cookie claim at login) and turns every failure into a user-facing message.
-/// </summary>
+/// <summary>Typed client for the Admin endpoints of Lifepoint.Api.</summary>
 public sealed class AdminApiClient(HttpClient http, AuthenticationStateProvider authState, ILogger<AdminApiClient> logger)
+    : AuthorizedApiClient(http, authState, logger)
 {
-    public const string SessionExpired = "Your session has expired. Sign out and sign in again.";
-    public const string Forbidden = "Your account doesn't have admin access.";
-    public const string NotFound = "That record no longer exists. Refresh the list.";
 
     public Task<ApiResult<IReadOnlyList<SpecialtyDto>>> ListSpecialtiesAsync(string? search, bool includeInactive, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<SpecialtyDto>>(HttpMethod.Get,
@@ -65,51 +57,15 @@ public sealed class AdminApiClient(HttpClient http, AuthenticationStateProvider 
     public Task<ApiResult<StaffDto>> SetStaffActiveAsync(Guid id, bool active, CancellationToken ct = default) =>
         SendAsync<StaffDto>(HttpMethod.Post, $"api/admin/staff/{id}/{(active ? "reactivate" : "deactivate")}", null, ct);
 
-    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
-    {
-        try
-        {
-            using var request = new HttpRequestMessage(method, path);
-            if (body is not null) request.Content = JsonContent.Create(body, body.GetType());
+    public Task<ApiResult<DoctorScheduleDto>> GetDoctorScheduleAsync(Guid doctorId, CancellationToken ct = default) =>
+        SendAsync<DoctorScheduleDto>(HttpMethod.Get, $"api/admin/doctors/{doctorId}/schedule", null, ct);
 
-            var token = (await authState.GetAuthenticationStateAsync()).User.FindFirst("access_token")?.Value;
-            if (string.IsNullOrEmpty(token)) return new(default, SessionExpired);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    public Task<ApiResult<DoctorScheduleDto>> SaveWeeklyHoursAsync(Guid doctorId, SaveWeeklyHoursRequest request, CancellationToken ct = default) =>
+        SendAsync<DoctorScheduleDto>(HttpMethod.Put, $"api/admin/doctors/{doctorId}/schedule/weekly", request, ct);
 
-            using var response = await http.SendAsync(request, ct);
-            if (response.IsSuccessStatusCode)
-                return new(await response.Content.ReadFromJsonAsync<T>(ct), null);
+    public Task<ApiResult<AddLeaveResult>> AddLeaveAsync(Guid doctorId, AddLeaveRequest request, CancellationToken ct = default) =>
+        SendAsync<AddLeaveResult>(HttpMethod.Post, $"api/admin/doctors/{doctorId}/leave", request, ct);
 
-            return new(default, response.StatusCode switch
-            {
-                HttpStatusCode.Unauthorized => SessionExpired,
-                HttpStatusCode.Forbidden => Forbidden,
-                HttpStatusCode.NotFound => NotFound,
-                _ => await ReadErrorAsync(response, ct),
-            });
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            logger.LogWarning(ex, "{Method} {Path} to the API failed", method, path);
-            return new(default, LifepointApiClient.Unreachable);
-        }
-    }
-
-    /// <summary>Every distinct validation message, one per line; else the problem's detail or title.</summary>
-    private static async Task<string> ReadErrorAsync(HttpResponseMessage response, CancellationToken ct)
-    {
-        ValidationProblemDetails? problem;
-        try { problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(ct); }
-        catch { problem = null; }
-
-        var messages = problem?.Errors.SelectMany(e => e.Value).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToArray() ?? [];
-        return messages.Length > 0
-            ? string.Join("\n", messages)
-            : problem?.Detail ?? problem?.Title ?? "Something went wrong. Please try again.";
-    }
-
-    private static string Query(params (string Key, string? Value)[] pairs) =>
-        string.Join('&', pairs
-            .Where(p => !string.IsNullOrWhiteSpace(p.Value))
-            .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!.Trim())}"));
+    public Task<ApiResult<DoctorScheduleDto>> RemoveLeaveAsync(Guid doctorId, Guid leaveId, CancellationToken ct = default) =>
+        SendAsync<DoctorScheduleDto>(HttpMethod.Delete, $"api/admin/doctors/{doctorId}/leave/{leaveId}", null, ct);
 }
