@@ -88,13 +88,37 @@ All pages are responsive (phone, tablet, laptop, large monitor) and animate in o
 |---|---|
 | <img src="docs/screenshots/admin-doctors-mobile.png" alt="Admin doctors on a phone" width="260"> | <img src="docs/screenshots/admin-specialties-mobile.png" alt="Admin specialties on a phone" width="260"> |
 
-| Video visit: patient in the waiting room | Video visit: doctor in the call, notes below |
-|---|---|
-| ![Patient waiting room](docs/screenshots/video-patient-waiting.png) | ![Doctor in a video call](docs/screenshots/video-doctor-in-call.png) |
-
 | Landing (phone) | Login (phone) | Register (phone) |
 |---|---|---|
 | <img src="docs/screenshots/landing-mobile.png" alt="Landing on a phone" width="260"> | <img src="docs/screenshots/login-mobile.png" alt="Login on a phone" width="260"> | <img src="docs/screenshots/register-mobile.png" alt="Register on a phone" width="260"> |
+
+#### Patient
+
+| Book a visit | My appointments: visit summary and prescription | Official PDF prescription |
+|---|---|---|
+| ![Booking: specialty, doctor, day and time, visit type](docs/screenshots/patient-book-desktop.png) | ![Past visit with the doctor's plan and prescription](docs/screenshots/patient-appointments-desktop.png) | ![Official prescription PDF](docs/screenshots/prescription-pdf-desktop.png) |
+
+| My profile | Video visit: waiting room |
+|---|---|
+| ![Patient profile with encrypted medical history](docs/screenshots/patient-profile-desktop.png) | ![Patient in the online waiting room](docs/screenshots/video-patient-waiting.png) |
+
+#### Front desk (Staff)
+
+| Shared live calendar | Patient records | Patient record |
+|---|---|---|
+| ![One calendar across every doctor, with check-in](docs/screenshots/frontdesk-calendar-desktop.png) | ![Patient search, online and walk-in](docs/screenshots/frontdesk-patients-desktop.png) | ![Patient details, medical history and visits](docs/screenshots/frontdesk-patient-record-desktop.png) |
+
+#### Doctor
+
+| My day | Visit: chart, SOAP notes, prescription | Video visit in progress |
+|---|---|---|
+| ![The doctor's queue for today](docs/screenshots/doctor-day-desktop.png) | ![Consultation page with SOAP notes and prescription](docs/screenshots/doctor-visit-desktop.png) | ![Doctor in a video call](docs/screenshots/video-doctor-in-call.png) |
+
+#### Admin
+
+| Staff accounts | Doctor schedule: weekly hours, leave, open slots |
+|---|---|
+| ![Front-desk staff accounts](docs/screenshots/admin-staff-desktop.png) | ![Doctor schedule editor](docs/screenshots/admin-doctor-schedule-desktop.png) |
 
 Screenshots are taken with headless Chrome against `dotnet run --project src/Lifepoint.Web --launch-profile http` (desktop 1440 × 900, phone 390 × 844). Retake them after visual changes.
 
