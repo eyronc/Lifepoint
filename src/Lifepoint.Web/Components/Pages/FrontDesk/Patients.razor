@@ -75,7 +75,7 @@
 
     <div class="adm-card">
         <div class="adm-table-wrap">
-            <table class="adm-table">
+            <table class="adm-table adm-table--stack">
                 <thead>
                     <tr>
                         <th scope="col">Patient</th>
@@ -98,10 +98,10 @@
                         @foreach (var p in _page.Items)
                         {
                             <tr>
-                                <td><a href="frontdesk/patients/@p.Id">@p.FullName</a></td>
-                                <td>@p.DateOfBirth.ToString("MMM d, yyyy")</td>
-                                <td>@(p.PhoneNumber ?? "—")</td>
-                                <td>@(p.HasOnlineAccount ? $"Online · {p.Username}" : "Walk-in")</td>
+                                <td data-lead><a href="frontdesk/patients/@p.Id">@p.FullName</a></td>
+                                <td data-label="Born">@p.DateOfBirth.ToString("MMM d, yyyy")</td>
+                                <td data-label="Phone">@(p.PhoneNumber ?? "—")</td>
+                                <td data-label="Account">@(p.HasOnlineAccount ? $"Online · {p.Username}" : "Walk-in")</td>
                             </tr>
                         }
                     }

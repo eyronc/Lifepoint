@@ -465,3 +465,77 @@
 .adm-back:hover {
     text-decoration: underline;
 }
+
+/* Phones: each row of a .adm-table--stack table becomes a small card. The first cell (data-lead) is the card's
+   heading, other cells show their column name from data-label, and the actions sit full width at the bottom. */
+@media (max-width: 40rem) {
+    .adm-table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .adm-table--stack,
+    .adm-table--stack tbody,
+    .adm-table--stack tr,
+    .adm-table--stack td {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .adm-table--stack tr {
+        padding: 0.85rem 1rem;
+        border-top: 1px solid #e6eef0;
+    }
+
+    .adm-table--stack tbody tr:first-child {
+        border-top: 0;
+    }
+
+    .adm-table--stack td {
+        padding: 0.2rem 0;
+        border-top: 0;
+        overflow-wrap: anywhere; /* long emails wrap instead of widening the card */
+    }
+
+    .adm-table--stack td[data-lead] {
+        padding-bottom: 0.4rem;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .adm-table--stack td[data-label] {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr);
+        gap: 0.75rem;
+        align-items: baseline;
+        justify-items: start;
+    }
+
+    .adm-table--stack td[data-label]::before {
+        content: attr(data-label);
+        color: #5d6b72;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .adm-table--stack td[data-actions] {
+        padding-top: 0.6rem;
+    }
+
+    .adm-table--stack .adm-table__actions,
+    .adm-table--stack .adm-confirm {
+        justify-content: flex-start;
+    }
+
+    .adm-table--stack td.adm-empty {
+        padding: 1.5rem 0;
+        text-align: center;
+    }
+}

@@ -121,7 +121,7 @@
 
     <div class="adm-card">
         <div class="adm-table-wrap">
-            <table class="adm-table">
+            <table class="adm-table adm-table--stack">
                 <thead>
                     <tr>
                         <th scope="col">Name</th>
@@ -144,12 +144,12 @@
                         @foreach (var s in _page.Items)
                         {
                             <tr class="@(s.IsActive ? null : "is-inactive")">
-                                <td>@s.FullName<span class="adm-table__sub">@s.Username</span></td>
-                                <td>@s.Email</td>
-                                <td>
+                                <td data-lead>@s.FullName<span class="adm-table__sub">@s.Username</span></td>
+                                <td data-label="Email">@s.Email</td>
+                                <td data-label="Status">
                                     <span class="adm-badge @(s.IsActive ? "adm-badge--active" : "adm-badge--inactive")">@(s.IsActive ? "Active" : "Inactive")</span>
                                 </td>
-                                <td>
+                                <td data-actions>
                                     <div class="adm-table__actions">
                                         @if (_confirmingId == s.Id)
                                         {
