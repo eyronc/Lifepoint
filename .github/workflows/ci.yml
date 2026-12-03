@@ -77,7 +77,8 @@ jobs:
             sleep 2
           done
           curl -skf https://localhost/health
-          headers=$(curl -skI https://localhost/login)
+          # A real GET (Blazor pages answer HEAD with 405), printing only the response headers.
+          headers=$(curl -sk -D - -o /dev/null https://localhost/login)
           echo "$headers"
           echo "$headers" | grep -qi "^HTTP/.* 200"
           echo "$headers" | grep -qi "^content-security-policy: default-src 'self'"
