@@ -24,11 +24,14 @@ builder.Services.AddApiRateLimiting(builder.Configuration);
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
-{
     app.MapOpenApi();
+
+// Development always prepares the database. Elsewhere it is opt-in (Database:MigrateOnStartup), because running
+// migrations from the app suits a single instance; larger setups run them as a separate deploy step.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Database:MigrateOnStartup", false))
     await DatabaseInitializer.InitializeAsync(app.Services);
-}
-else
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
     app.UseHttpsRedirection();

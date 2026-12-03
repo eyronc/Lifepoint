@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+**/secrets.json
+**/.env
+.git/
+.github/
+docs/
+tests/
+deploy/
+graphify-out/

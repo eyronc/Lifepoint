@@ -120,3 +120,25 @@ public class VideoRoomBrokerTests
         (await _broker.RelayAsync(_visit, doctor, "offer", "x")).Should().BeFalse();
     }
 }
+
+public class VideoCallOptionsTests
+{
+    [Fact]
+    public void Blank_ice_servers_from_unset_deploy_variables_never_reach_the_browser()
+    {
+        var options = new VideoCallOptions
+        {
+            IceServers =
+            [
+                new() { Urls = [""], Username = "", Credential = "" },
+                new() { Urls = [" turn:turn.example.com:3478 ", "  "], Username = "u", Credential = "c" },
+            ],
+        };
+
+        var usable = options.UsableIceServers();
+
+        usable.Should().ContainSingle();
+        usable[0].Urls.Should().Equal("turn:turn.example.com:3478");
+        usable[0].Username.Should().Be("u");
+    }
+}

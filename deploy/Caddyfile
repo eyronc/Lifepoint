@@ -1,0 +1,7 @@
+# HTTPS in front of the Web app. With a public domain in DOMAIN, Caddy gets and renews a Let's Encrypt
+# certificate on its own (ports 80 and 443 must reach this host). With DOMAIN=localhost it uses a local, self-signed
+# certificate, which is enough to try the stack. Video visits need HTTPS: browsers only allow the camera there.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:8080
+}

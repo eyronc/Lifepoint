@@ -1,5 +1,8 @@
 # Lifepoint Medical Center
 
+[![CI](https://github.com/eyronc/Lifepoint/actions/workflows/ci.yml/badge.svg)](https://github.com/eyronc/Lifepoint/actions/workflows/ci.yml)
+[![Dependency scan](https://github.com/eyronc/Lifepoint/actions/workflows/dependency-scan.yml/badge.svg)](https://github.com/eyronc/Lifepoint/actions/workflows/dependency-scan.yml)
+
 Telemedicine and clinic appointment system written in C# on .NET 10 (LTS): a Blazor Web App frontend, an ASP.NET Core Web API backend and a shared DTO/validation library.
 
 ![Lifepoint landing page](docs/screenshots/landing-desktop.png)
@@ -86,7 +89,7 @@ Dependency direction: `Domain ← Application ← Infrastructure ← Api`, and `
 ## Prerequisites
 
 - .NET SDK 10.0.x
-- **PostgreSQL 17**, installed natively (no Docker). See "One-time database setup".
+- **PostgreSQL 17**, installed natively. Local development doesn't need Docker; only the production template in `deploy/` does. See "One-time database setup".
 - **Windows Smart App Control must be off.** It blocks the unsigned `.dll` and `.exe` files every local build produces, with the message "An Application Control policy has blocked this file".
 
 ## Run it
@@ -276,6 +279,19 @@ A token issued before a deactivation stays valid until it expires (`Jwt:Lifetime
 dotnet test tests/Lifepoint.UnitTests
 dotnet test tests/Lifepoint.IntegrationTests   # needs local PostgreSQL + the user secret above; creates and drops lifepoint_test_* databases
 ```
+
+CI (`.github/workflows/ci.yml`) runs both suites against a PostgreSQL 17 service on every pull request, then builds the Docker images and boots the production stack.
+
+## Deploy
+
+The app isn't hosted anywhere, but it is ready to be. `deploy/compose.yaml` runs PostgreSQL, the API, the Web app and Caddy (automatic HTTPS) on one Docker host, with settings from `deploy/.env`. Copy `deploy/env.example` to make that file; only the template is committed:
+
+```bash
+cp deploy/env.example deploy/.env   # fill in the values
+docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
+```
+
+[docs/deploy.md](docs/deploy.md) covers first start, updates, backups (including the encryption keys), every setting, video's TURN server, and what changes when scaling past one host.
 
 ## Design system
 

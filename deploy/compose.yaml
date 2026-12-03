@@ -1,0 +1,87 @@
+# Production template: PostgreSQL, the API, the Web app and Caddy (HTTPS) on one host.
+# Usage, from the repository root:
+#   cp deploy/env.example deploy/.env       # then fill in every value
+#   docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
+# Only Caddy is published (ports 80 and 443). The API and the database are reachable only inside this network.
+# See docs/deploy.md.
+
+name: lifepoint
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lifepoint
+      POSTGRES_USER: lifepoint
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifepoint -d lifepoint"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: src/Lifepoint.Api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__lifepointdb: Host=db;Port=5432;Database=lifepoint;Username=lifepoint;Password=${POSTGRES_PASSWORD}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in deploy/.env}
+      Clinic__TimeZone: ${CLINIC_TIME_ZONE:-Asia/Manila}
+      # One API instance applies migrations and seeds the roles on start (see docs/deploy.md).
+      Database__MigrateOnStartup: "true"
+      # Creates the first Admin on start if it doesn't exist; never changes an existing password.
+      SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL:-}
+
+  web:
+    build:
+      context: ..
+      dockerfile: src/Lifepoint.Web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Trust X-Forwarded-For/-Proto from Caddy, so rate limits see the browser's IP and cookies are marked Secure.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      Api__BaseUrl: http://api:8080/
+      Clinic__TimeZone: ${CLINIC_TIME_ZONE:-Asia/Manila}
+      DataProtection__KeysPath: /keys
+      # Video visits across the internet need a TURN server; see docs/deploy.md.
+      Video__IceServers__0__Urls__0: ${TURN_URL:-}
+      Video__IceServers__0__Username: ${TURN_USERNAME:-}
+      Video__IceServers__0__Credential: ${TURN_CREDENTIAL:-}
+    volumes:
+      - web-keys:/keys
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  web-keys:
+  caddy-data:
+  caddy-config:

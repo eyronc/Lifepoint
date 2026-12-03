@@ -4,3 +4,6 @@ obj/
 .idea/
 *.user
 TestResults/
+
+# Deploy secrets: deploy/env.example is the committed template, deploy/.env the real (ignored) values.
+.env

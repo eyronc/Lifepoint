@@ -71,7 +71,7 @@
         {
             _self = DotNetObjectReference.Create(this);
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/video-call.js");
-            _call = await _module.InvokeAsync<IJSObjectReference>("createCall", _self, _local, _remote, Options.Value.IceServers, IsOfferer);
+            _call = await _module.InvokeAsync<IJSObjectReference>("createCall", _self, _local, _remote, Options.Value.UsableIceServers(), IsOfferer);
             if (_disposed) return;
             _lease = await Broker.JoinAsync(AppointmentId, Role, this);
         }
