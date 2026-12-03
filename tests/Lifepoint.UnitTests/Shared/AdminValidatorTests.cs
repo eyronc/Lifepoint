@@ -67,4 +67,31 @@ public class AdminValidatorTests
     public void Specialty_name_is_limited_to_100_characters() =>
         new SaveSpecialtyRequestValidator().Validate(new SaveSpecialtyRequest { Name = new string('x', 101) })
             .IsValid.Should().BeFalse();
+
+    [Fact]
+    public void Staff_create_request_uses_the_shared_password_and_username_rules()
+    {
+        var request = new CreateStaffRequest
+        {
+            FullName = "Rosa Cruz",
+            Username = "rosa cruz",
+            Email = "rosa@example.com",
+            Password = "alllowercase1",
+            ConfirmPassword = "alllowercase1",
+        };
+
+        var result = new CreateStaffRequestValidator().Validate(request);
+
+        result.Errors.Select(e => e.ErrorMessage).Should().BeEquivalentTo(
+            "Username may only contain letters, digits, '.', '_' and '-'.",
+            "Password needs an uppercase letter.");
+    }
+
+    [Fact]
+    public void Staff_update_request_needs_name_and_valid_email()
+    {
+        var result = new UpdateStaffRequestValidator().Validate(new UpdateStaffRequest { Email = "nope" });
+
+        result.Errors.Select(e => e.PropertyName).Distinct().Should().BeEquivalentTo("FullName", "Email");
+    }
 }

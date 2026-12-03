@@ -49,3 +49,22 @@ public static class AdminPaging
     public const int DefaultPageSize = 10;
     public const int MaxPageSize = 100;
 }
+
+public sealed record StaffDto(Guid Id, string FullName, string Username, string Email, bool IsActive);
+
+/// <summary>Creates a front-desk (Staff) sign-in account.</summary>
+public sealed class CreateStaffRequest
+{
+    public string FullName { get; set; } = "";
+    public string Username { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Password { get; set; } = "";
+    public string ConfirmPassword { get; set; } = "";
+}
+
+/// <summary>Edits a staff account. The username and password are not editable here.</summary>
+public sealed class UpdateStaffRequest
+{
+    public string FullName { get; set; } = "";
+    public string Email { get; set; } = "";
+}

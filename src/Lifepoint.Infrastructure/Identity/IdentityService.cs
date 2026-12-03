@@ -121,4 +121,69 @@ internal sealed class IdentityService(
             .Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => new UserAccount(u.Id, u.UserName ?? "", u.Email ?? ""), ct);
     }
+
+    public async Task<PagedResult<StaffDto>> ListStaffAsync(string? search, bool includeInactive, int page, int pageSize, CancellationToken ct)
+    {
+        pageSize = Math.Clamp(pageSize, 1, AdminPaging.MaxPageSize);
+        page = Math.Max(page, 1);
+
+        var staff = StaffUsers();
+        if (!includeInactive)
+            staff = staff.Where(u => u.LockoutEnd != DateTimeOffset.MaxValue);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{EscapeLike(search.Trim())}%";
+            staff = staff.Where(u =>
+                EF.Functions.ILike(u.FullName, pattern, "\\") ||
+                EF.Functions.ILike(u.UserName!, pattern, "\\") ||
+                EF.Functions.ILike(u.Email!, pattern, "\\"));
+        }
+
+        var total = await staff.CountAsync(ct);
+        var items = await staff
+            .OrderBy(u => u.FullName).ThenBy(u => u.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(u => new StaffDto(u.Id, u.FullName, u.UserName!, u.Email!, u.LockoutEnd != DateTimeOffset.MaxValue))
+            .ToListAsync(ct);
+        return new PagedResult<StaffDto>(items, total, page, pageSize);
+    }
+
+    public Task<StaffDto?> GetStaffAsync(Guid userId, CancellationToken ct) =>
+        StaffUsers()
+            .Where(u => u.Id == userId)
+            .Select(u => new StaffDto(u.Id, u.FullName, u.UserName!, u.Email!, u.LockoutEnd != DateTimeOffset.MaxValue))
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<Result<StaffDto>> CreateStaffAsync(CreateStaffRequest request, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var user = new ApplicationUser
+        {
+            UserName = request.Username.Trim(),
+            Email = request.Email.Trim(),
+            FullName = request.FullName.Trim(),
+        };
+
+        var created = await users.CreateAsync(user, request.Password);
+        if (!created.Succeeded)
+            return Result<StaffDto>.Failure(created.Errors.Select(e => e.Description).ToArray());
+
+        var role = await users.AddToRoleAsync(user, Roles.Staff);
+        if (!role.Succeeded)
+            return Result<StaffDto>.Failure(role.Errors.Select(e => e.Description).ToArray());
+
+        await tx.CommitAsync(ct);
+        return Result<StaffDto>.Success(new StaffDto(user.Id, user.FullName, user.UserName!, user.Email!, IsActive: true));
+    }
+
+    private IQueryable<ApplicationUser> StaffUsers() =>
+        from u in db.Users.AsNoTracking()
+        join ur in db.UserRoles on u.Id equals ur.UserId
+        join r in db.Roles on ur.RoleId equals r.Id
+        where r.Name == Roles.Staff
+        select u;
+
+    private static string EscapeLike(string value) =>
+        value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

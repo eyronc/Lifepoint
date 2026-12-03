@@ -4,21 +4,25 @@
 <PageTitle>Dashboard · Lifepoint Medical Center</PageTitle>
 
 <AuthorizeView>
-    <section class="lp-welcome">
-        <h1>Welcome, @context.User.FindFirst("full_name")?.Value</h1>
-        <p>Signed in as <strong>@context.User.Identity?.Name</strong>
-            (@string.Join(", ", context.User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value)))</p>
-        <AuthorizeView Roles="@Roles.Admin" Context="admin">
-            <Authorized>
-                <p class="lp-welcome__next">Admin tools:</p>
-                <div class="lp-welcome__links">
-                    <a class="adm-btn adm-btn--primary" href="admin/doctors">Manage doctors</a>
-                    <a class="adm-btn" href="admin/specialties">Manage specialties</a>
-                </div>
-            </Authorized>
-            <NotAuthorized>
-                <p class="lp-welcome__next">The Patient and Doctor portals are the next build phase.</p>
-            </NotAuthorized>
-        </AuthorizeView>
-    </section>
+    @{ var links = PortalLinks.For(context.User); }
+    <div class="lp-dashboard">
+        <section class="lp-welcome">
+            <h1>Welcome, @context.User.FindFirst("full_name")?.Value</h1>
+            <p>Signed in as <strong>@context.User.Identity?.Name</strong>
+                (@string.Join(", ", context.User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value)))</p>
+        </section>
+
+        @if (links.Count > 0)
+        {
+            <nav class="lp-tiles" aria-label="Your tools">
+                @foreach (var link in links)
+                {
+                    <a class="lp-tile" href="@link.Href">
+                        <span class="lp-tile__label">@link.Label</span>
+                        <span class="lp-tile__desc">@link.Description</span>
+                    </a>
+                }
+            </nav>
+        }
+    </div>
 </AuthorizeView>
