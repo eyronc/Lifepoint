@@ -7,6 +7,7 @@ using Lifepoint.Infrastructure;
 using Lifepoint.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // don't advertise the server software
 
 builder.Services.AddApplication();
 builder.Services.AddSingleton(new ClinicTime(builder.Configuration[ClinicTime.ConfigKey]));
@@ -20,8 +21,12 @@ builder.Services.AddControllers().AddJsonOptions(o => LifepointJson.Configure(o.
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddApiRateLimiting(builder.Configuration);
+builder.Services.AddTrustedProxies(builder.Configuration);
 
 var app = builder.Build();
+
+// First of all, so the HTTPS redirect, rate limits and logs see the real client, not the Web app.
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {

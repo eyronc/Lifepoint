@@ -11,11 +11,12 @@ public static class ApiSecurity
     public const string AuthPerMinuteKey = "RateLimiting:AuthPerMinute";
 
     /// <summary>
-    /// Per client IP. The Web app calls the API from one server address, so this limit is generous: it stops scripts
-    /// hammering an exposed API, while the Web app limits each browser and Identity locks an account after 5 bad
-    /// passwords. In production, keep the API private behind the Web app.
+    /// Per client IP. Sign-in calls made by the Web app carry the browser's IP (trusted only from known proxies, see
+    /// <see cref="TrustedProxies"/>), so this counts each browser separately. It sits above the Web app's own limit
+    /// (10) so a browser normally sees the Web's friendlier message first; Identity also locks an account after
+    /// 5 bad passwords.
     /// </summary>
-    public const int DefaultAuthPerMinute = 60;
+    public const int DefaultAuthPerMinute = 20;
 
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration config)
     {
