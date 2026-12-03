@@ -23,6 +23,9 @@ public interface IIdentityService
 
     Task<IReadOnlyDictionary<Guid, UserAccount>> GetAccountsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct);
 
+    /// <summary>Ids of accounts whose username or email contains <paramref name="term"/>, ignoring case (at most 200).</summary>
+    Task<IReadOnlyList<Guid>> FindUserIdsAsync(string term, CancellationToken ct);
+
     /// <summary>Staff accounts ordered by name. <paramref name="search"/> matches name, username or email, ignoring case.</summary>
     Task<PagedResult<StaffDto>> ListStaffAsync(string? search, bool includeInactive, int page, int pageSize, CancellationToken ct);
 

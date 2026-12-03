@@ -25,6 +25,8 @@ Lifepoint Medical Center is an all-in-one website for a hospital network. Patien
 | `/book` | Patient only: specialty, then doctor, then day (14 days ahead), then time, then **at the clinic or video call**, one flow for both | Working end to end |
 | `/appointments` | Patient only: upcoming and past visits, cancel before the visit starts | Working end to end |
 | `/profile` | Patient only: name, date of birth, phone and medical history (encrypted at rest) | Working end to end |
+| `/frontdesk` | Staff and Admin: the shared live calendar for one day across every doctor (refreshes every 30 s): online and desk bookings together, open slots to book, leave, check-in, no-show, cancel, and **urgent walk-ins** fitted into the earliest free slot today | Working end to end |
+| `/frontdesk/patients` · `/frontdesk/patients/{id}` | Staff and Admin: search patients (name, phone, username, email), register walk-ins who have no online account, edit details and medical history, see visit history, book for them | Working end to end |
 | `/admin/doctors` | Admin only: list, search (name, license, specialty), filter by specialty, add, edit, deactivate/reactivate doctors. Adding a doctor creates their Doctor sign-in account; deactivating locks it | Working end to end |
 | `/admin/specialties` | Admin only: list, search, add, rename, deactivate/reactivate specialties. An inactive specialty stays on existing doctors but can't be given to new ones | Working end to end |
 | `/admin/doctors/{id}/schedule` | Admin only: a doctor's weekly hours (several rows per day allowed, any slot length), whole-day leave, and the next 7 days of open slots. Adding leave reports how many booked visits fall inside it | Working end to end |
@@ -153,6 +155,7 @@ In Development, the API generates a random key on every start, so tokens stop wo
   ```
 - **Every booking path goes through `AppointmentBooker`**: the time must be a slot the doctor offers right now (the same `SlotCalculator` as the availability endpoint). Two requests racing for one slot are settled by the database below.
 - **Double-booking protection** is enforced by PostgreSQL itself, using GiST exclusion constraints on `tstzrange("StartsAt","EndsAt",'[)')`, one per doctor (`EX_Appointments_Doctor_NoOverlap`) and one per patient (`EX_Appointments_Patient_NoOverlap`). Cancelled appointments don't count. A conflicting insert fails with SQLSTATE `23P01`, which `LifepointDbContext` turns into `SlotTakenException` (HTTP 409). The constraints are added by raw SQL in `InitialCreate` and need the `btree_gist` extension, which the migration creates.
+- **Walk-in patients** have a record (`Patients.UserId` is null) but no online account.
 - **PHI encryption:** `Patients.MedicalHistoryEncrypted` is encrypted with ASP.NET Core Data Protection (purpose `Lifepoint.PHI.v1`). The keys are stored in the `DataProtectionKeys` table, so **back up that table together with the data**. Without the keys, the ciphertext can never be decrypted.
 - **Audit trail:** every insert, update or delete of an `IAuditable` entity (patients, appointments, SOAP notes, prescriptions) writes a row to `AuditTrail` in the same transaction. The row records who made the change, what kind of change, which record, and the names of the changed fields (never their values). Auditing of reads is done in the query handlers, which are still to be built.
 
@@ -202,6 +205,12 @@ Other signed-in endpoints:
 | `GET /api/patient/appointments?scope=Upcoming\|Past` · `GET /api/patient/appointments/{id}` | Patient | Their own visits only (another patient's id returns 404) |
 | `POST /api/patient/appointments` | Patient | Book `{ "doctorId", "startsAt", "type": "InClinic"\|"Telemedicine", "reason" }`. The time must be an open slot right now, at most 60 days ahead. **409** when it was just taken or the patient already has a visit then |
 | `POST /api/patient/appointments/{id}/cancel` | Patient | Cancel before the visit starts; the slot opens again |
+| `GET /api/frontdesk/calendar?date=` | Staff, Admin | One clinic day: each active doctor's visits, open slots and leave |
+| `GET /api/frontdesk/patients?search=&page=` · `GET /api/frontdesk/patients/{id}` | Staff, Admin | Patient search and full record (details, medical history, visits) |
+| `POST /api/frontdesk/patients` · `PUT /api/frontdesk/patients/{id}` | Staff, Admin | Register a walk-in (no online account) or edit any patient |
+| `POST /api/frontdesk/appointments` | Staff, Admin | Book an open slot for a patient (same rules and 409s as online booking) |
+| `POST /api/frontdesk/appointments/urgent` | Staff, Admin | Earliest open slot today with a doctor, a specialty, or anyone; the patient is checked in at once |
+| `POST /api/frontdesk/appointments/{id}/check-in` · `/cancel` · `/no-show` | Staff, Admin | Check-in only on the visit day; no-show only after the slot ends |
 
 Enums travel as their names in JSON (`"Telemedicine"`, `"CheckedIn"`).
 

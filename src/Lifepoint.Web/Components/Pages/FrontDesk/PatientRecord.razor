@@ -1,0 +1,133 @@
+@page "/frontdesk/patients/{PatientId:guid}"
+@attribute [Authorize(Roles = Roles.FrontDesk)]
+@rendermode InteractiveServer
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>Patient record · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <a class="adm-back" href="frontdesk/patients">← Patient records</a>
+    <header class="adm-header">
+        <div>
+            <h1>@(_record?.Patient.FullName ?? "Patient record")</h1>
+            @if (_record is not null)
+            {
+                <p>@(_record.Patient.HasOnlineAccount ? $"Online account · {_record.Patient.Username} · {_record.Email}" : "Walk-in record (no online account)")</p>
+            }
+        </div>
+        @if (_record is not null)
+        {
+            <a class="adm-btn adm-btn--primary" href="frontdesk?patient=@PatientId">Book a visit</a>
+        }
+    </header>
+
+    @if (_notice is not null)
+    {
+        <p class="adm-alert adm-alert--success" role="status">@_notice</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_record is not null)
+    {
+        <section class="adm-panel" aria-labelledby="details-title">
+            <h2 id="details-title">Details</h2>
+            <EditForm @key="_form" Model="_form" OnValidSubmit="SaveAsync" novalidate>
+                <FluentValidationValidator />
+                <div class="adm-form-grid">
+                    <div class="adm-field">
+                        <label for="r-name">Full name</label>
+                        <InputText id="r-name" class="adm-input" @bind-Value="_form.FullName" />
+                        <ValidationMessage For="() => _form.FullName" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="r-dob">Date of birth</label>
+                        <InputDate id="r-dob" class="adm-input" @bind-Value="_form.DateOfBirth" />
+                        <ValidationMessage For="() => _form.DateOfBirth" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="r-phone">Phone</label>
+                        <InputText id="r-phone" type="tel" class="adm-input" @bind-Value="_form.PhoneNumber" />
+                        <ValidationMessage For="() => _form.PhoneNumber" />
+                    </div>
+                </div>
+                <div class="adm-field pf-history">
+                    <label for="r-history">Medical history</label>
+                    <InputTextArea id="r-history" class="adm-input" rows="4" @bind-Value="_form.MedicalHistory" />
+                    <ValidationMessage For="() => _form.MedicalHistory" />
+                </div>
+                <div class="adm-form-actions">
+                    <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">Save details</button>
+                </div>
+            </EditForm>
+        </section>
+
+        <h2 class="fd-section-title">Visits</h2>
+        @if (_record.Visits.Count == 0)
+        {
+            <div class="adm-card adm-empty">No visits yet.</div>
+        }
+        else
+        {
+            <ul class="vs-list">
+                @foreach (var a in _record.Visits)
+                {
+                    <li class="adm-card vs-item">
+                        <div class="vs-when">
+                            <strong>@Clinic.Date(a.StartsAt)</strong>
+                            <span>@Clinic.Time(a.StartsAt)</span>
+                        </div>
+                        <div class="vs-what">
+                            <strong>@a.DoctorName</strong>
+                            <span class="adm-table__sub">@a.SpecialtyName</span>
+                            @if (!string.IsNullOrWhiteSpace(a.Reason)) { <span class="vs-reason">@a.Reason</span> }
+                        </div>
+                        <div class="vs-tags"><VisitTypeTag Type="a.Type" /><StatusBadge Status="a.Status" /></div>
+                        <div></div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid PatientId { get; set; }
+
+    private PatientRecordDto? _record;
+    private SavePatientRequest _form = new();
+    private bool _busy;
+    private string? _error, _notice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetPatientRecordAsync(PatientId);
+        _error = result.Error;
+        if (result.Value is { } r) Show(r);
+    }
+
+    private void Show(PatientRecordDto r)
+    {
+        _record = r;
+        _form = new SavePatientRequest
+        {
+            FullName = r.Patient.FullName,
+            DateOfBirth = r.Patient.DateOfBirth,
+            PhoneNumber = r.Patient.PhoneNumber,
+            MedicalHistory = r.MedicalHistory,
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var result = await Api.UpdatePatientAsync(PatientId, _form);
+        _busy = false;
+        _error = result.Error;
+        _notice = result.Succeeded ? "Details saved." : null;
+        if (result.Value is { } r) Show(r);
+    }
+}

@@ -177,6 +177,16 @@ internal sealed class IdentityService(
         return Result<StaffDto>.Success(new StaffDto(user.Id, user.FullName, user.UserName!, user.Email!, IsActive: true));
     }
 
+    public async Task<IReadOnlyList<Guid>> FindUserIdsAsync(string term, CancellationToken ct)
+    {
+        var pattern = $"%{EscapeLike(term.Trim())}%";
+        return await db.Users.AsNoTracking()
+            .Where(u => EF.Functions.ILike(u.UserName!, pattern, "\\") || EF.Functions.ILike(u.Email!, pattern, "\\"))
+            .Select(u => u.Id)
+            .Take(200)
+            .ToListAsync(ct);
+    }
+
     private IQueryable<ApplicationUser> StaffUsers() =>
         from u in db.Users.AsNoTracking()
         join ur in db.UserRoles on u.Id equals ur.UserId

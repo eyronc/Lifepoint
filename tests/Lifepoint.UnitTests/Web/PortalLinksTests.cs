@@ -23,6 +23,14 @@ public class PortalLinksTests
         PortalLinks.For(User(role)).Should().NotContain(l => l.Href.StartsWith("admin/"));
 
     [Fact]
+    public void Staff_see_the_front_desk_and_patient_records() =>
+        PortalLinks.For(User(Roles.Staff)).Select(l => l.Href).Should().Equal("frontdesk", "frontdesk/patients");
+
+    [Fact]
+    public void Patients_see_booking_appointments_and_profile() =>
+        PortalLinks.For(User(Roles.Patient)).Select(l => l.Href).Should().Equal("book", "appointments", "profile");
+
+    [Fact]
     public void Signed_out_user_sees_nothing() =>
         PortalLinks.For(new ClaimsPrincipal(new ClaimsIdentity())).Should().BeEmpty();
 
