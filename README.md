@@ -22,6 +22,9 @@ Lifepoint Medical Center is an all-in-one website for a hospital network. Patien
 | `/register` | Patient self-registration | Working end to end once the API and database run |
 | `/forgot-password` | Password reset request | Design only. The API has no reset-email endpoint yet, so the page says so instead of pretending a link was sent |
 | `/dashboard` | Signed-in landing (requires login) with a tile for every tool the user's roles can open | Working |
+| `/book` | Patient only: specialty, then doctor, then day (14 days ahead), then time, then **at the clinic or video call**, one flow for both | Working end to end |
+| `/appointments` | Patient only: upcoming and past visits, cancel before the visit starts | Working end to end |
+| `/profile` | Patient only: name, date of birth, phone and medical history (encrypted at rest) | Working end to end |
 | `/admin/doctors` | Admin only: list, search (name, license, specialty), filter by specialty, add, edit, deactivate/reactivate doctors. Adding a doctor creates their Doctor sign-in account; deactivating locks it | Working end to end |
 | `/admin/specialties` | Admin only: list, search, add, rename, deactivate/reactivate specialties. An inactive specialty stays on existing doctors but can't be given to new ones | Working end to end |
 | `/admin/doctors/{id}/schedule` | Admin only: a doctor's weekly hours (several rows per day allowed, any slot length), whole-day leave, and the next 7 days of open slots. Adding leave reports how many booked visits fall inside it | Working end to end |
@@ -148,7 +151,8 @@ In Development, the API generates a random key on every start, so tokens stop wo
   dotnet tool restore
   dotnet ef migrations add <Name> -p src/Lifepoint.Infrastructure -s src/Lifepoint.Api -o Persistence/Migrations
   ```
-- **Double-booking protection** is enforced by PostgreSQL itself, using GiST exclusion constraints on `tstzrange("StartsAt","EndsAt",'[)')`, one per doctor (`EX_Appointments_Doctor_NoOverlap`) and one per patient (`EX_Appointments_Patient_NoOverlap`). Cancelled appointments don't count. A conflicting insert fails with SQLSTATE `23P01`. The constraints are added by raw SQL in `InitialCreate` and need the `btree_gist` extension, which the migration creates.
+- **Every booking path goes through `AppointmentBooker`**: the time must be a slot the doctor offers right now (the same `SlotCalculator` as the availability endpoint). Two requests racing for one slot are settled by the database below.
+- **Double-booking protection** is enforced by PostgreSQL itself, using GiST exclusion constraints on `tstzrange("StartsAt","EndsAt",'[)')`, one per doctor (`EX_Appointments_Doctor_NoOverlap`) and one per patient (`EX_Appointments_Patient_NoOverlap`). Cancelled appointments don't count. A conflicting insert fails with SQLSTATE `23P01`, which `LifepointDbContext` turns into `SlotTakenException` (HTTP 409). The constraints are added by raw SQL in `InitialCreate` and need the `btree_gist` extension, which the migration creates.
 - **PHI encryption:** `Patients.MedicalHistoryEncrypted` is encrypted with ASP.NET Core Data Protection (purpose `Lifepoint.PHI.v1`). The keys are stored in the `DataProtectionKeys` table, so **back up that table together with the data**. Without the keys, the ciphertext can never be decrypted.
 - **Audit trail:** every insert, update or delete of an `IAuditable` entity (patients, appointments, SOAP notes, prescriptions) writes a row to `AuditTrail` in the same transaction. The row records who made the change, what kind of change, which record, and the names of the changed fields (never their values). Auditing of reads is done in the query handlers, which are still to be built.
 
@@ -193,6 +197,13 @@ Other signed-in endpoints:
 |---|---|---|
 | `GET /api/doctors/{id}/availability?from=&days=` | Any signed-in user | Open slots per clinic day (1 to 31 days, default 7) for an active doctor: weekly hours minus past times, leave and booked visits |
 | `GET /api/doctor/schedule` | Doctor | Their own weekly hours and leave |
+| `GET /api/catalog/specialties` · `/api/catalog/doctors?specialtyId=&search=` | Any signed-in user | What can be booked: active specialties with active doctors, and active doctors |
+| `GET` / `PUT /api/patient/profile` | Patient | Their profile; saving also updates the account's display name |
+| `GET /api/patient/appointments?scope=Upcoming\|Past` · `GET /api/patient/appointments/{id}` | Patient | Their own visits only (another patient's id returns 404) |
+| `POST /api/patient/appointments` | Patient | Book `{ "doctorId", "startsAt", "type": "InClinic"\|"Telemedicine", "reason" }`. The time must be an open slot right now, at most 60 days ahead. **409** when it was just taken or the patient already has a visit then |
+| `POST /api/patient/appointments/{id}/cancel` | Patient | Cancel before the visit starts; the slot opens again |
+
+Enums travel as their names in JSON (`"Telemedicine"`, `"CheckedIn"`).
 
 A token issued before a deactivation stays valid until it expires (`Jwt:LifetimeMinutes`), because API tokens aren't checked against the account on each request.
 

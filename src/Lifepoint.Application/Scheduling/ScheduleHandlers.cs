@@ -2,7 +2,6 @@ using Lifepoint.Application.Abstractions;
 using Lifepoint.Application.Common;
 using Lifepoint.Domain.Entities;
 using Lifepoint.Domain.Enums;
-using Lifepoint.Domain.ValueObjects;
 using Lifepoint.Shared.Scheduling;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +22,8 @@ public sealed record RemoveLeaveCommand(Guid DoctorId, Guid LeaveId) : IRequest<
 /// <summary>Open slots for an active doctor, starting at <paramref name="From"/> (default: clinic today).</summary>
 public sealed record GetAvailabilityQuery(Guid DoctorId, DateOnly? From, int Days) : IRequest<AvailabilityDto>;
 
-internal sealed class ScheduleHandlers(IApplicationDbContext db, ICurrentUser currentUser, ClinicTime clinic, TimeProvider clock) :
+internal sealed class ScheduleHandlers(
+    IApplicationDbContext db, ICurrentUser currentUser, ClinicTime clinic, TimeProvider clock, AvailabilityService availability) :
     IRequestHandler<GetDoctorScheduleQuery, DoctorScheduleDto>,
     IRequestHandler<GetMyScheduleQuery, DoctorScheduleDto>,
     IRequestHandler<SaveWeeklyHoursCommand, DoctorScheduleDto>,
@@ -75,33 +75,8 @@ internal sealed class ScheduleHandlers(IApplicationDbContext db, ICurrentUser cu
         return ToDto(doctor);
     }
 
-    public async Task<AvailabilityDto> Handle(GetAvailabilityQuery query, CancellationToken ct)
-    {
-        var days = Math.Clamp(query.Days, 1, SchedulingLimits.MaxAvailabilityDays);
-        var now = clock.GetUtcNow();
-        var today = clinic.Today(now);
-        var from = query.From is { } f && f > today ? f : today;
-
-        var doctor = await db.Doctors.AsNoTracking().Include(d => d.Schedule)
-            .FirstOrDefaultAsync(d => d.Id == query.DoctorId && d.IsActive, ct)
-            ?? throw new NotFoundException("Doctor", query.DoctorId);
-
-        var rangeStart = clinic.StartOfDay(from);
-        var rangeEnd = clinic.StartOfDay(from.AddDays(days));
-        var leave = await db.LeaveBlocks.AsNoTracking()
-            .Where(l => l.DoctorId == doctor.Id && l.StartsAt < rangeEnd && rangeStart < l.EndsAt)
-            .Select(l => new { l.StartsAt, l.EndsAt })
-            .ToListAsync(ct);
-        var booked = await ActiveAppointments(doctor.Id)
-            .Where(a => a.StartsAt < rangeEnd && rangeStart < a.EndsAt)
-            .Select(a => new { a.StartsAt, a.EndsAt })
-            .ToListAsync(ct);
-
-        var blocked = leave.Select(l => new TimeSlot(l.StartsAt, l.EndsAt))
-            .Concat(booked.Select(a => new TimeSlot(a.StartsAt, a.EndsAt)));
-        var weekly = doctor.Schedule.Select(r => new WeeklyHoursDto(r.Day, r.Start, r.End, r.SlotMinutes));
-        return new AvailabilityDto(doctor.Id, SlotCalculator.OpenSlots(weekly, blocked, from, days, clinic, now));
-    }
+    public Task<AvailabilityDto> Handle(GetAvailabilityQuery query, CancellationToken ct) =>
+        availability.GetAsync(query.DoctorId, query.From, query.Days, ct);
 
     private IQueryable<Appointment> ActiveAppointments(Guid doctorId) =>
         db.Appointments.AsNoTracking().Where(a => a.DoctorId == doctorId && a.Status != AppointmentStatus.Cancelled);

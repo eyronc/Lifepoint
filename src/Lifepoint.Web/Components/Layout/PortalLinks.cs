@@ -16,6 +16,9 @@ public static class PortalLinks
         (Roles.Admin, new("admin/doctors", "Doctors", "Add doctors, edit their details and deactivate them.")),
         (Roles.Admin, new("admin/specialties", "Specialties", "The specialties patients choose from when booking.")),
         (Roles.Admin, new("admin/staff", "Staff", "Front-desk accounts.")),
+        (Roles.Patient, new("book", "Book a visit", "Choose a doctor and a time, at the clinic or by video.")),
+        (Roles.Patient, new("appointments", "My appointments", "Upcoming and past visits.")),
+        (Roles.Patient, new("profile", "My profile", "Your details and medical history.")),
         (Roles.Doctor, new("doctor/schedule", "My schedule", "Your weekly hours, leave and open slots.")),
     ];
 

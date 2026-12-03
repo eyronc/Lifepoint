@@ -42,6 +42,9 @@ public sealed class Appointment : Entity, IAuditable
     public ClinicalNote? ClinicalNote { get; private set; }
     public Prescription? Prescription { get; private set; }
 
+    /// <summary>When the patient said they are ready (online waiting room). Null until then.</summary>
+    public DateTimeOffset? PatientReadyAt { get; private set; }
+
     /// <summary>Optimistic concurrency token (mapped to PostgreSQL xmin).</summary>
     public uint Version { get; private set; }
 

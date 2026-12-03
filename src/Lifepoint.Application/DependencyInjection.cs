@@ -16,6 +16,8 @@ public static class DependencyInjection
         });
         services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>(ServiceLifetime.Singleton);
         services.AddSingleton(TimeProvider.System);
+        services.AddScoped<Scheduling.AvailabilityService>();
+        services.AddScoped<Booking.AppointmentBooker>();
         return services;
     }
 }

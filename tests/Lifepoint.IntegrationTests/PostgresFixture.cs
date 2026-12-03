@@ -3,6 +3,7 @@ using Lifepoint.Infrastructure.Persistence;
 using Lifepoint.Infrastructure.Persistence.Interceptors;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using NSubstitute;
@@ -39,7 +40,17 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// <summary>Connection string of this run's throwaway database.</summary>
     public string ConnectionString => _connectionString;
 
-    public IDataProtectionProvider DataProtection { get; } = new EphemeralDataProtectionProvider();
+    /// <summary>
+    /// The one Application + Infrastructure container for the whole collection. EF caches its model (including the
+    /// PHI converter and the protector inside it) per process, so every context must come from one container,
+    /// exactly as in the running app.
+    /// </summary>
+    public ServiceProvider Services { get; private set; } = null!;
+
+    /// <summary>The "signed-in user" for handlers. Tests set it; the collection runs one test at a time.</summary>
+    public ICurrentUser CurrentUser { get; } = Substitute.For<ICurrentUser>();
+
+    public IDataProtectionProvider DataProtection => Services.GetRequiredService<IDataProtectionProvider>();
     public Guid ActingUserId { get; } = Guid.NewGuid();
 
     public LifepointDbContext CreateContext()
@@ -56,15 +67,16 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await using var db = CreateContext();
-        await db.Database.MigrateAsync(); // creates the database, then applies migrations
+        // Creates the database, applies the migrations and seeds the roles.
+        Services = await TestServices.BuildAsync(_connectionString, CurrentUser);
     }
 
     public async Task DisposeAsync()
     {
         NpgsqlConnection.ClearAllPools();
-        await using var db = CreateContext();
-        await db.Database.EnsureDeletedAsync();
+        await using (var db = CreateContext())
+            await db.Database.EnsureDeletedAsync();
+        await Services.DisposeAsync();
     }
 }
 

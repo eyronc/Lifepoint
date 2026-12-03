@@ -1,0 +1,16 @@
+<span class="vs-badge vs-badge--@Status.ToString().ToLowerInvariant()">@Label(Status)</span>
+
+@code {
+    [Parameter, EditorRequired] public VisitStatus Status { get; set; }
+
+    public static string Label(VisitStatus status) => status switch
+    {
+        VisitStatus.Scheduled => "Booked",
+        VisitStatus.CheckedIn => "Checked in",
+        VisitStatus.InProgress => "In progress",
+        VisitStatus.Completed => "Completed",
+        VisitStatus.Cancelled => "Cancelled",
+        VisitStatus.NoShow => "No-show",
+        _ => status.ToString(),
+    };
+}

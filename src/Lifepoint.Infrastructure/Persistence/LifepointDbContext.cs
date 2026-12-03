@@ -1,4 +1,5 @@
 using Lifepoint.Application.Abstractions;
+using Lifepoint.Application.Common;
 using Lifepoint.Domain.Common;
 using Lifepoint.Domain.Entities;
 using Lifepoint.Infrastructure.Identity;
@@ -7,6 +8,8 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Lifepoint.Infrastructure.Persistence.Configurations;
+using Npgsql;
 
 namespace Lifepoint.Infrastructure.Persistence;
 
@@ -27,7 +30,25 @@ public sealed class LifepointDbContext(DbContextOptions<LifepointDbContext> opti
     public DbSet<AuditEntry> AuditTrail => Set<AuditEntry>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    /// <remarks>
+    /// EF Core builds the model once per process and caches it, so the PHI converter keeps the protector of the
+    /// first context created. That is safe because the app has one root container with a singleton
+    /// IDataProtectionProvider; tests must share one container too (see the integration-test fixture).
+    /// </remarks>
     internal IDataProtector PhiProtector { get; } = dataProtection.CreateProtector(PhiProtectionPurpose);
+
+    /// <summary>Turns a double-booking rejected by the exclusion constraints into a <see cref="SlotTakenException"/>.</summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation } pg)
+        {
+            throw new SlotTakenException(patientConflict: pg.ConstraintName == AppointmentConstraints.PatientNoOverlap, ex);
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

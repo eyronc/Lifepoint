@@ -1,0 +1,119 @@
+@page "/appointments"
+@attribute [Authorize(Roles = Roles.Patient)]
+@rendermode InteractiveServer
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>My appointments · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <header class="adm-header">
+        <div>
+            <h1>My appointments</h1>
+            <p>Times are in @Clinic.TimeZoneId time.</p>
+        </div>
+        <a class="adm-btn adm-btn--primary" href="book">+ Book a visit</a>
+    </header>
+
+    <nav class="adm-tabs" aria-label="Appointments">
+        <button type="button" class="adm-tab @(_scope == AppointmentScope.Upcoming ? "active" : null)" @onclick="() => ShowAsync(AppointmentScope.Upcoming)">Upcoming</button>
+        <button type="button" class="adm-tab @(_scope == AppointmentScope.Past ? "active" : null)" @onclick="() => ShowAsync(AppointmentScope.Past)">Past</button>
+    </nav>
+
+    @if (_notice is not null)
+    {
+        <p class="adm-alert adm-alert--success" role="status">@_notice</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_items is null)
+    {
+        <p class="adm-empty">Loading…</p>
+    }
+    else if (_items.Count == 0)
+    {
+        <div class="adm-card adm-empty">
+            @(_scope == AppointmentScope.Upcoming ? "No upcoming visits." : "No past visits yet.")
+            @if (_scope == AppointmentScope.Upcoming) { <a href="book">Book one now.</a> }
+        </div>
+    }
+    else
+    {
+        <ul class="vs-list">
+            @foreach (var a in _items)
+            {
+                <li class="adm-card vs-item">
+                    <div class="vs-when">
+                        <strong>@Clinic.Date(a.StartsAt)</strong>
+                        <span>@Clinic.Time(a.StartsAt) – @Clinic.Time(a.EndsAt)</span>
+                    </div>
+                    <div class="vs-what">
+                        <strong>@a.DoctorName</strong>
+                        <span class="adm-table__sub">@a.SpecialtyName</span>
+                        @if (!string.IsNullOrWhiteSpace(a.Reason)) { <span class="vs-reason">@a.Reason</span> }
+                    </div>
+                    <div class="vs-tags">
+                        <VisitTypeTag Type="a.Type" />
+                        <StatusBadge Status="a.Status" />
+                    </div>
+                    <div class="adm-table__actions vs-actions">
+                        @if (_confirmingId == a.Id)
+                        {
+                            <span class="adm-confirm">
+                                Cancel this visit?
+                                <button type="button" class="adm-btn adm-btn--small adm-btn--danger" disabled="@_busy" @onclick="() => CancelAsync(a)">Cancel visit</button>
+                                <button type="button" class="adm-btn adm-btn--small" @onclick="() => _confirmingId = null">Keep</button>
+                            </span>
+                        }
+                        else if (CanCancel(a))
+                        {
+                            <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _confirmingId = a.Id" aria-label="Cancel visit on @Clinic.DateTime(a.StartsAt)">Cancel</button>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private AppointmentScope _scope = AppointmentScope.Upcoming;
+    private IReadOnlyList<AppointmentDto>? _items;
+    private Guid? _confirmingId;
+    private bool _busy;
+    private string? _error, _notice;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task ShowAsync(AppointmentScope scope)
+    {
+        _scope = scope;
+        _items = null;
+        _notice = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.ListMyAppointmentsAsync(_scope);
+        _error = result.Error;
+        _items = result.Value ?? [];
+    }
+
+    private static bool CanCancel(AppointmentDto a) =>
+        a.Status == VisitStatus.Scheduled && a.StartsAt > DateTimeOffset.UtcNow;
+
+    private async Task CancelAsync(AppointmentDto a)
+    {
+        _busy = true;
+        var result = await Api.CancelMyAppointmentAsync(a.Id);
+        _busy = false;
+        _confirmingId = null;
+        _error = result.Error;
+        _notice = result.Succeeded ? $"Cancelled your visit with {a.DoctorName} on {Clinic.DateTime(a.StartsAt)}." : null;
+        await LoadAsync();
+    }
+}

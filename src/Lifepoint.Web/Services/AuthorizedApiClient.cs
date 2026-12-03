@@ -1,3 +1,4 @@
+using Lifepoint.Shared;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -21,7 +22,7 @@ public abstract class AuthorizedApiClient(HttpClient http, AuthenticationStatePr
         try
         {
             using var request = new HttpRequestMessage(method, path);
-            if (body is not null) request.Content = JsonContent.Create(body, body.GetType());
+            if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: LifepointJson.Options);
 
             var token = (await authState.GetAuthenticationStateAsync()).User.FindFirst("access_token")?.Value;
             if (string.IsNullOrEmpty(token)) return new(default, SessionExpired);
@@ -29,7 +30,7 @@ public abstract class AuthorizedApiClient(HttpClient http, AuthenticationStatePr
 
             using var response = await http.SendAsync(request, ct);
             if (response.IsSuccessStatusCode)
-                return new(await response.Content.ReadFromJsonAsync<T>(ct), null);
+                return new(await response.Content.ReadFromJsonAsync<T>(LifepointJson.Options, ct), null);
 
             return new(default, response.StatusCode switch
             {
