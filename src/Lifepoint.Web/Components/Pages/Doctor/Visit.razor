@@ -130,7 +130,7 @@
                                         <div class="adm-field"><label>Dosage<InputText class="adm-input" @bind-Value="i.Dosage" disabled="@locked" placeholder="500 mg" /></label></div>
                                         <div class="adm-field"><label>How often<InputText class="adm-input" @bind-Value="i.Frequency" disabled="@locked" placeholder="3 times a day" /></label></div>
                                         <div class="adm-field"><label>How long<InputText class="adm-input" @bind-Value="i.Duration" disabled="@locked" placeholder="7 days" /></label></div>
-                                        <div class="adm-field dr-rx-notes"><label>Instructions<InputText class="adm-input" @bind-Value="i.Instructions" disabled="@locked" placeholder="After meals" /></label></div>
+                                        <div class="adm-field dr-rx-notes"><label>Instructions<InputTextArea class="adm-input" rows="2" @bind-Value="i.Instructions" disabled="@locked" placeholder="After meals" /></label></div>
                                         @if (!locked)
                                         {
                                             <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _rx.Items.Remove(i)">Remove</button>

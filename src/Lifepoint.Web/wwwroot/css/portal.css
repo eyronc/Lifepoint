@@ -495,22 +495,30 @@
     gap: 0.9rem 1.25rem;
 }
 
+/* One medicine per block, two fields per row (medicine | dosage, how often | how long), instructions on their
+   own row and Remove last. Dosage and instructions are free text, so the fields need real width: six fields in
+   one row left each about 100px wide and cut their text off. Phones get one field per row. */
 .dr-rx-row {
     display: grid;
-    grid-template-columns: 2fr repeat(3, 1fr) 1.6fr auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
-    gap: 0.5rem;
+    gap: 0.5rem 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--lp-mint-border);
 }
 
-@media (max-width: 60rem) {
-    .dr-rx-row {
-        grid-template-columns: 1fr 1fr;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid var(--lp-mint-border);
-    }
+.dr-rx-notes {
+    grid-column: 1 / -1;
+}
 
-    .dr-rx-notes {
-        grid-column: 1 / -1;
+.dr-rx-row > .adm-btn {
+    grid-column: 1 / -1;
+    justify-self: end;
+}
+
+@media (max-width: 40rem) {
+    .dr-rx-row {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
