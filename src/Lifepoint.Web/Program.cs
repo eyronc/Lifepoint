@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // don't advertise the server software
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -29,6 +30,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.SlidingExpiration = false;
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSignInRateLimiting(builder.Configuration);
 builder.Services.AddCascadingAuthenticationState();
 
 // Under Aspire the API address arrives as services:api:http:0; standalone runs fall back to Api:BaseUrl.
@@ -41,7 +43,11 @@ void ConfigureApi(HttpClient c)
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(15);
 }
-builder.Services.AddHttpClient<LifepointApiClient>(ConfigureApi);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<ForwardClientIpHandler>();
+builder.Services.AddTrustedProxies(builder.Configuration);
+// Sign-in and sign-up calls carry the browser's IP, so the API rate-limits per browser.
+builder.Services.AddHttpClient<LifepointApiClient>(ConfigureApi).AddHttpMessageHandler<ForwardClientIpHandler>();
 builder.Services.AddHttpClient<AdminApiClient>(ConfigureApi);
 builder.Services.AddHttpClient<PortalApiClient>(ConfigureApi);
 
@@ -51,12 +57,17 @@ builder.Services.AddSingleton<VideoRoomBroker>();
 
 var app = builder.Build();
 
+// First of all, so the HTTPS redirect, HSTS, rate limits and cookies see the browser, not the reverse proxy.
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+app.UseWebSecurityHeaders(app.Environment.IsDevelopment());
+app.UseRateLimiter();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 
 app.UseAuthentication();

@@ -7,6 +7,12 @@ namespace Lifepoint.Infrastructure.Identity;
 
 public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, SecurityKey signingKey, TimeProvider clock)
 {
+    /// <summary>
+    /// The account's security stamp when the token was issued. Deactivating an account changes the stamp, and
+    /// <see cref="SessionValidator"/> then rejects every token issued before.
+    /// </summary>
+    public const string SecurityStampClaim = "lp_stamp";
+
     public (string Token, DateTimeOffset ExpiresAt) Issue(ApplicationUser user, IEnumerable<string> roles)
     {
         var opts = options.Value;
@@ -19,6 +25,7 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, SecurityKey sig
             new(JwtRegisteredClaimNames.UniqueName, user.UserName!),
             new(JwtRegisteredClaimNames.Name, user.FullName),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(SecurityStampClaim, user.SecurityStamp ?? ""),
         };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 

@@ -1,0 +1,36 @@
+# Fails when any NuGet package, direct or transitive, has a known vulnerability (GitHub Advisory Database).
+# Runs on every push and pull request to main, and weekly, because new advisories appear for unchanged code.
+name: Dependency scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 1 * * 1" # Mondays 01:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vulnerable-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Lifepoint.sln
+
+      - name: List vulnerable packages
+        run: |
+          dotnet list Lifepoint.sln package --vulnerable --include-transitive 2>&1 | tee scan.txt
+          if grep -q "has the following vulnerable packages" scan.txt; then
+            echo "::error::Vulnerable NuGet packages found. Update them (see the list above)."
+            exit 1
+          fi

@@ -48,6 +48,7 @@ public static class DependencyInjection
 
         AddJwt(services, config, isDevelopment);
         services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<SessionValidator>();
         services.AddSingleton<IPrescriptionDocument, Documents.PrescriptionDocument>();
         return services;
     }
@@ -85,6 +86,16 @@ public static class DependencyInjection
                     RoleClaimType = System.Security.Claims.ClaimTypes.Role,
                     NameClaimType = "unique_name",
                     ClockSkew = TimeSpan.FromSeconds(30),
+                };
+                // A valid signature isn't enough: the account must still be active and unchanged since sign-in.
+                o.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var validator = context.HttpContext.RequestServices.GetRequiredService<SessionValidator>();
+                        if (!await validator.IsCurrentAsync(context.Principal!, context.HttpContext.RequestAborted))
+                            context.Fail("This session has been revoked. Sign in again.");
+                    },
                 };
             });
     }

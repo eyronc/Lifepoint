@@ -30,7 +30,8 @@ public sealed record CompleteVisitCommand(Guid AppointmentId) : IRequest<Consult
 /// The doctor's side of a visit. A doctor only ever sees their own visits: someone else's id is reported as not
 /// found, so its existence isn't revealed.
 /// </summary>
-internal sealed class ConsultationHandlers(IApplicationDbContext db, ICurrentUser currentUser, ClinicTime clinic, TimeProvider clock) :
+internal sealed class ConsultationHandlers(
+    IApplicationDbContext db, ICurrentUser currentUser, ClinicTime clinic, TimeProvider clock, PhiReadAudit phiAudit) :
     IRequestHandler<GetMyDayQuery, IReadOnlyList<AppointmentDto>>,
     IRequestHandler<GetConsultationQuery, ConsultationDto>,
     IRequestHandler<StartVisitCommand, ConsultationDto>,
@@ -51,8 +52,12 @@ internal sealed class ConsultationHandlers(IApplicationDbContext db, ICurrentUse
             .ToListAsync(ct);
     }
 
-    public async Task<ConsultationDto> Handle(GetConsultationQuery query, CancellationToken ct) =>
-        await ToDtoAsync((await LoadAsync(query.AppointmentId, ct)).Id, ct);
+    public async Task<ConsultationDto> Handle(GetConsultationQuery query, CancellationToken ct)
+    {
+        var consultation = await ToDtoAsync((await LoadAsync(query.AppointmentId, ct)).Id, ct);
+        await phiAudit.RecordAsync(PhiReadAudit.Patient, consultation.Patient.Id, PhiReadAudit.ChartFields, ct);
+        return consultation;
+    }
 
     public async Task<ConsultationDto> Handle(StartVisitCommand command, CancellationToken ct)
     {
