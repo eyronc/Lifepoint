@@ -1,11 +1,28 @@
-# Lifepoint Medical Center
+<div align="center">
 
-[![CI](https://github.com/eyronc/Lifepoint/actions/workflows/ci.yml/badge.svg)](https://github.com/eyronc/Lifepoint/actions/workflows/ci.yml)
-[![Dependency scan](https://github.com/eyronc/Lifepoint/actions/workflows/dependency-scan.yml/badge.svg)](https://github.com/eyronc/Lifepoint/actions/workflows/dependency-scan.yml)
+<img src="src/Lifepoint.Web/wwwroot/images/lifepoint-logo.svg" alt="Lifepoint Medical Center" width="300">
 
-Telemedicine and clinic appointment system written in C# on .NET 10 (LTS): a Blazor Web App frontend, an ASP.NET Core Web API backend and a shared DTO/validation library.
+**Telemedicine and clinic appointments in one system.**<br>
+Patients book in-person or video visits, the front desk runs one shared calendar, and doctors write notes and issue official prescriptions.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/eyronc/Lifepoint/ci.yml?branch=main&event=push&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/eyronc/Lifepoint/actions/workflows/ci.yml?query=branch%3Amain)
+[![Dependency scan](https://img.shields.io/github/actions/workflow/status/eyronc/Lifepoint/dependency-scan.yml?branch=main&event=push&style=flat-square&logo=dependabot&logoColor=white&label=dependencies)](https://github.com/eyronc/Lifepoint/actions/workflows/dependency-scan.yml?query=branch%3Amain)
+<br>
+[![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Blazor](https://img.shields.io/badge/Blazor-Web_App-512BD4?style=flat-square&logo=blazor&logoColor=white)](https://learn.microsoft.com/aspnet/core/blazor/)
+[![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![WebRTC](https://img.shields.io/badge/WebRTC-video_visits-333333?style=flat-square&logo=webrtc&logoColor=white)](#video-visits)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](#deploy)
+
+[Features](#what-it-does) · [Screens](#screens) · [Run it](#run-it) · [Security](#security) · [Deploy](#deploy) · [Tests](#tests)
+
+</div>
+
+<br>
 
 ![Lifepoint landing page](docs/screenshots/landing-desktop.png)
+
+Built in C# on .NET 10 (LTS): a Blazor Web App frontend, an ASP.NET Core Web API backend and a shared DTO/validation library, in a Clean Architecture layout.
 
 ## What it does
 
