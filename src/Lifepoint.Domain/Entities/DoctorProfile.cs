@@ -51,10 +51,35 @@ public sealed class DoctorProfile : Entity
         return rule;
     }
 
+    /// <summary>Replaces every weekly rule at once, so the saved schedule is always one consistent set.</summary>
+    public void ReplaceWeeklySchedule(IEnumerable<(DayOfWeek Day, TimeOnly Start, TimeOnly End, int SlotMinutes)> hours)
+    {
+        var previous = _schedule.ToList();
+        _schedule.Clear();
+        try
+        {
+            foreach (var h in hours)
+                AddWeeklyRule(h.Day, h.Start, h.End, h.SlotMinutes);
+        }
+        catch
+        {
+            _schedule.Clear();
+            _schedule.AddRange(previous);
+            throw;
+        }
+    }
+
     public LeaveBlock AddLeave(DateTimeOffset startsAt, DateTimeOffset endsAt, string? reason)
     {
         var block = new LeaveBlock(Id, startsAt, endsAt, reason);
         _leave.Add(block);
         return block;
+    }
+
+    public void RemoveLeave(Guid leaveId)
+    {
+        var block = _leave.FirstOrDefault(l => l.Id == leaveId)
+            ?? throw new DomainException("That leave period doesn't exist.");
+        _leave.Remove(block);
     }
 }

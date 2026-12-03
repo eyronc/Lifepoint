@@ -1,3 +1,4 @@
+using Lifepoint.Shared.Scheduling;
 using Lifepoint.Api.Infrastructure;
 using Lifepoint.Application;
 using Lifepoint.Application.Abstractions;
@@ -7,6 +8,7 @@ using Lifepoint.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
+builder.Services.AddSingleton(new ClinicTime(builder.Configuration[ClinicTime.ConfigKey]));
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();

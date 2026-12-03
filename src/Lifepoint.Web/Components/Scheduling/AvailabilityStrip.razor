@@ -1,0 +1,45 @@
+@inject PortalApiClient Api
+
+<section class="adm-card sch-block" aria-labelledby="availability-title">
+    <h2 id="availability-title">Open slots, next 7 days</h2>
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+    else if (_days is null)
+    {
+        <p class="adm-empty">Loading…</p>
+    }
+    else
+    {
+        <ul class="sch-days">
+            @foreach (var d in _days)
+            {
+                <li class="@(d.Slots.Count == 0 ? "is-empty" : null)">
+                    <span>@ClinicFormat.Date(d.Date)</span>
+                    <strong class="adm-num">@d.Slots.Count</strong>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid DoctorId { get; set; }
+
+    /// <summary>Change this value to make the strip reload (e.g. after the schedule is saved).</summary>
+    [Parameter] public int Version { get; set; }
+
+    private IReadOnlyList<DayAvailabilityDto>? _days;
+    private string? _error;
+    private int _loadedVersion = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedVersion == Version) return;
+        _loadedVersion = Version;
+        var result = await Api.GetAvailabilityAsync(DoctorId, null, 7);
+        _error = result.Error;
+        _days = result.Value?.Days;
+    }
+}

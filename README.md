@@ -24,6 +24,8 @@ Lifepoint Medical Center is an all-in-one website for a hospital network. Patien
 | `/dashboard` | Signed-in landing (requires login) with a tile for every tool the user's roles can open | Working |
 | `/admin/doctors` | Admin only: list, search (name, license, specialty), filter by specialty, add, edit, deactivate/reactivate doctors. Adding a doctor creates their Doctor sign-in account; deactivating locks it | Working end to end |
 | `/admin/specialties` | Admin only: list, search, add, rename, deactivate/reactivate specialties. An inactive specialty stays on existing doctors but can't be given to new ones | Working end to end |
+| `/admin/doctors/{id}/schedule` | Admin only: a doctor's weekly hours (several rows per day allowed, any slot length), whole-day leave, and the next 7 days of open slots. Adding leave reports how many booked visits fall inside it | Working end to end |
+| `/doctor/schedule` | Doctor only: their own weekly hours, leave and open slots (read-only) | Working end to end |
 | `/admin/staff` | Admin only: list, search, add, edit, deactivate/reactivate front-desk (Staff) accounts | Working end to end |
 
 All pages are responsive (phone, tablet, laptop, large monitor) and animate in on navigation; animations are off for users who ask their OS for reduced motion.
@@ -131,6 +133,10 @@ The Aspire dashboard opens at http://localhost:15100 and starts the API, then We
      -d '{"fullName":"Test Patient","username":"patient1","email":"p1@example.com","dateOfBirth":"1990-01-01","password":"Str0ngPassword","confirmPassword":"Str0ngPassword"}'
    ```
 
+### Clinic time zone
+
+Working hours, leave days and every time on screen use the clinic's wall clock, set with `Clinic:TimeZone` (an IANA id, default `Asia/Manila`) in the API and the Web app's configuration. The database stores UTC.
+
 ### JWT signing key
 
 In Development, the API generates a random key on every start, so tokens stop working after an API restart. Every other environment requires `Jwt:SigningKey`: a base64 string of at least 32 bytes, supplied through user-secrets or an environment variable.
@@ -172,10 +178,21 @@ Every route needs a JWT with the `Admin` role (`401` without a token, `403` for 
 | `POST /api/admin/doctors` | Creates the doctor profile and a Doctor sign-in account in one transaction. License numbers are unique ignoring case |
 | `PUT /api/admin/doctors/{id}` | Edit name, email, specialty, license (not username or password) |
 | `POST /api/admin/doctors/{id}/deactivate` · `/reactivate` | Deactivating locks the doctor's account indefinitely, so they can't sign in; reactivating unlocks it |
+| `GET /api/admin/doctors/{id}/schedule` | Weekly hours and upcoming leave |
+| `PUT /api/admin/doctors/{id}/schedule/weekly` | Replace the whole week (`{ "hours": [{ "day", "start", "end", "slotMinutes" }] }`). Rows on one day may not overlap; an empty list means no bookings |
+| `POST /api/admin/doctors/{id}/leave` | Whole days off (`{ "from", "to", "reason" }`, inclusive, clinic dates). Returns the leave and how many booked visits it affects |
+| `DELETE /api/admin/doctors/{id}/leave/{leaveId}` | Remove leave |
 | `GET /api/admin/staff?search=&includeInactive=&page=&pageSize=` | Paged list of Staff accounts. `search` matches name, username or email |
 | `POST /api/admin/staff` | Create a Staff account |
 | `PUT /api/admin/staff/{id}` | Edit name and email |
 | `POST /api/admin/staff/{id}/deactivate` · `/reactivate` | Lock or unlock the account. Ids outside the Staff role return 404, so these routes can't touch doctors, patients or admins |
+
+Other signed-in endpoints:
+
+| Method and route | Who | Does |
+|---|---|---|
+| `GET /api/doctors/{id}/availability?from=&days=` | Any signed-in user | Open slots per clinic day (1 to 31 days, default 7) for an active doctor: weekly hours minus past times, leave and booked visits |
+| `GET /api/doctor/schedule` | Doctor | Their own weekly hours and leave |
 
 A token issued before a deactivation stays valid until it expires (`Jwt:LifetimeMinutes`), because API tokens aren't checked against the account on each request.
 

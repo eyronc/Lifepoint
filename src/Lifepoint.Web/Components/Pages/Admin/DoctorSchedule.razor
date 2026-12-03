@@ -1,0 +1,190 @@
+@page "/admin/doctors/{DoctorId:guid}/schedule"
+@attribute [Authorize(Roles = Roles.Admin)]
+@rendermode InteractiveServer
+@inject AdminApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>Schedule · Lifepoint Admin</PageTitle>
+
+<div class="adm-page">
+    <a class="adm-back" href="admin/doctors">← All doctors</a>
+    <header class="adm-header">
+        <div>
+            <h1>@(_schedule?.DoctorName ?? "Schedule")</h1>
+            <p>@(_schedule is null ? "Working hours and leave" : $"{_schedule.SpecialtyName} · times in {Clinic.TimeZoneId}")</p>
+        </div>
+    </header>
+
+    @if (_notice is not null)
+    {
+        <p class="adm-alert adm-alert--success" role="status">@_notice</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_schedule is not null)
+    {
+        <ScheduleSummary Schedule="_schedule" OnRemoveLeave="RemoveLeaveAsync" />
+        <AvailabilityStrip DoctorId="DoctorId" Version="_version" />
+
+        <section class="adm-panel" aria-labelledby="hours-title">
+            <h2 id="hours-title">Edit weekly hours</h2>
+            <EditForm @key="_hours" Model="_hours" OnValidSubmit="SaveHoursAsync" novalidate>
+                <FluentValidationValidator />
+                <ValidationSummary class="adm-alert adm-alert--error" />
+                <div class="sch-rows">
+                    @foreach (var row in _hours.Hours)
+                    {
+                        var r = row;
+                        <div class="sch-row">
+                            <div class="adm-field">
+                                <label>Day
+                                    <InputSelect class="adm-select" @bind-Value="r.Day">
+                                        @foreach (var d in Week)
+                                        {
+                                            <option value="@d">@ClinicFormat.DayName(d)</option>
+                                        }
+                                    </InputSelect>
+                                </label>
+                            </div>
+                            <div class="adm-field">
+                                <label>Start
+                                    <InputDate Type="InputDateType.Time" class="adm-input" @bind-Value="r.Start" />
+                                </label>
+                            </div>
+                            <div class="adm-field">
+                                <label>End
+                                    <InputDate Type="InputDateType.Time" class="adm-input" @bind-Value="r.End" />
+                                </label>
+                            </div>
+                            <div class="adm-field">
+                                <label>Slot (min)
+                                    <InputNumber class="adm-input" @bind-Value="r.SlotMinutes" min="5" max="240" step="5" />
+                                </label>
+                            </div>
+                            <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _hours.Hours.Remove(r)" aria-label="Remove @ClinicFormat.DayName(r.Day) row">Remove</button>
+                        </div>
+                    }
+                    @if (_hours.Hours.Count == 0)
+                    {
+                        <p class="adm-empty">No rows. Saving with no rows means this doctor takes no bookings.</p>
+                    }
+                </div>
+                <div class="adm-form-actions">
+                    <button type="button" class="adm-btn" @onclick="AddRow">+ Add day</button>
+                    <button type="button" class="adm-btn" @onclick="UseWeekdayTemplate">Mon–Fri 9–5</button>
+                    <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">Save weekly hours</button>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="adm-panel" aria-labelledby="leave-title">
+            <h2 id="leave-title">Add leave</h2>
+            <EditForm @key="_leave" Model="_leave" OnValidSubmit="AddLeaveAsync" novalidate>
+                <FluentValidationValidator />
+                <div class="adm-form-grid">
+                    <div class="adm-field">
+                        <label for="leave-from">First day</label>
+                        <InputDate id="leave-from" class="adm-input" @bind-Value="_leave.From" />
+                        <ValidationMessage For="() => _leave.From" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="leave-to">Last day</label>
+                        <InputDate id="leave-to" class="adm-input" @bind-Value="_leave.To" />
+                        <ValidationMessage For="() => _leave.To" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="leave-reason">Reason (optional)</label>
+                        <InputText id="leave-reason" class="adm-input" @bind-Value="_leave.Reason" />
+                        <ValidationMessage For="() => _leave.Reason" />
+                    </div>
+                </div>
+                <div class="adm-form-actions">
+                    <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">Add leave</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+</div>
+
+@code {
+    private static readonly DayOfWeek[] Week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    [Parameter] public Guid DoctorId { get; set; }
+
+    private DoctorScheduleDto? _schedule;
+    private SaveWeeklyHoursRequest _hours = new();
+    private AddLeaveRequest _leave = new();
+    private int _version;
+    private bool _busy;
+    private string? _error, _notice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetDoctorScheduleAsync(DoctorId);
+        _error = result.Error;
+        if (result.Value is { } s) Show(s);
+    }
+
+    private void Show(DoctorScheduleDto s)
+    {
+        _schedule = s;
+        _hours = new SaveWeeklyHoursRequest
+        {
+            Hours = s.WeeklyHours.Select(h => new WeeklyHoursItem { Day = h.Day, Start = h.Start, End = h.End, SlotMinutes = h.SlotMinutes }).ToList(),
+        };
+        _version++;
+    }
+
+    private void AddRow()
+    {
+        var used = _hours.Hours.Select(h => h.Day).ToHashSet();
+        _hours.Hours.Add(new WeeklyHoursItem { Day = Week.FirstOrDefault(d => !used.Contains(d), DayOfWeek.Monday) });
+    }
+
+    private void UseWeekdayTemplate() =>
+        _hours.Hours = Week.Take(5).Select(d => new WeeklyHoursItem { Day = d, Start = new(9, 0), End = new(17, 0), SlotMinutes = 30 }).ToList();
+
+    private async Task SaveHoursAsync()
+    {
+        _busy = true;
+        var result = await Api.SaveWeeklyHoursAsync(DoctorId, _hours);
+        _busy = false;
+        _error = result.Error;
+        _notice = result.Succeeded ? "Weekly hours saved." : null;
+        if (result.Value is { } s) Show(s);
+    }
+
+    private async Task AddLeaveAsync()
+    {
+        _busy = true;
+        var result = await Api.AddLeaveAsync(DoctorId, _leave);
+        _busy = false;
+        _error = result.Error;
+        if (!result.Succeeded) return;
+
+        var added = result.Value!;
+        _notice = added.AffectedAppointments == 0
+            ? $"Leave added: {Clinic.LeaveDays(added.Leave)}."
+            : $"Leave added: {Clinic.LeaveDays(added.Leave)}. {added.AffectedAppointments} booked visit(s) fall inside it and need rescheduling.";
+        _leave = new AddLeaveRequest();
+        await ReloadAsync();
+    }
+
+    private async Task RemoveLeaveAsync(LeaveDto leave)
+    {
+        var result = await Api.RemoveLeaveAsync(DoctorId, leave.Id);
+        _error = result.Error;
+        _notice = result.Succeeded ? $"Removed leave {Clinic.LeaveDays(leave)}." : null;
+        if (result.Value is { } s) Show(s);
+    }
+
+    private async Task ReloadAsync()
+    {
+        var result = await Api.GetDoctorScheduleAsync(DoctorId);
+        if (result.Value is { } s) Show(s);
+    }
+}

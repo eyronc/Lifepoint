@@ -208,6 +208,7 @@
                                         }
                                         else
                                         {
+                                            <a class="adm-btn adm-btn--small" href="admin/doctors/@d.Id/schedule" aria-label="Schedule for @d.FullName">Schedule</a>
                                             <button type="button" class="adm-btn adm-btn--small" @onclick="() => StartEdit(d)" aria-label="Edit @d.FullName">Edit</button>
                                             @if (d.IsActive)
                                             {
