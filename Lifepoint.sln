@@ -25,6 +25,28 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lifepoint.UnitTests", "test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lifepoint.IntegrationTests", "tests\Lifepoint.IntegrationTests\Lifepoint.IntegrationTests.csproj", "{B42F5CA9-3C65-44BF-98CA-8A84F6FF15B3}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{326B5FDB-4738-409D-8892-6FADFD4D44E7}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+		.gitignore = .gitignore
+		.dockerignore = .dockerignore
+		.config\dotnet-tools.json = .config\dotnet-tools.json
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "deploy", "deploy", "{68B7B7AF-7BF0-4213-A1B2-A8689E4C84CA}"
+	ProjectSection(SolutionItems) = preProject
+		deploy\compose.yaml = deploy\compose.yaml
+		deploy\Caddyfile = deploy\Caddyfile
+		deploy\env.example = deploy\env.example
+		docs\deploy.md = docs\deploy.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{E0FA219C-4335-4F93-A71A-3ADE93662896}"
+	ProjectSection(SolutionItems) = preProject
+		.github\workflows\ci.yml = .github\workflows\ci.yml
+		.github\workflows\dependency-scan.yml = .github\workflows\dependency-scan.yml
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
