@@ -7,6 +7,7 @@ using Lifepoint.Web.Services;
 using Lifepoint.Web.Services.Video;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // don't advertise the server software
@@ -32,6 +33,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 builder.Services.AddSignInRateLimiting(builder.Configuration);
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddHealthChecks();
+
+// The sign-in cookie is encrypted with Data Protection keys. In a container they must outlive restarts and be shared
+// by every Web instance, or everyone is signed out on each deploy: point DataProtection:KeysPath at a volume.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Lifepoint.Web");
+if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 // Under Aspire the API address arrives as services:api:http:0; standalone runs fall back to Api:BaseUrl.
 var apiBaseUrl = builder.Configuration["services:api:https:0"]
@@ -75,6 +83,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapHealthChecks("/health");
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

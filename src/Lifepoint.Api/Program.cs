@@ -29,11 +29,14 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
-{
     app.MapOpenApi();
+
+// Development always prepares the database. Elsewhere it is opt-in (Database:MigrateOnStartup). Several instances
+// starting together take turns under an advisory lock; a separate migration step is still an option (docs/deploy.md).
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Database:MigrateOnStartup", false))
     await DatabaseInitializer.InitializeAsync(app.Services);
-}
-else
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
     app.UseHttpsRedirection();

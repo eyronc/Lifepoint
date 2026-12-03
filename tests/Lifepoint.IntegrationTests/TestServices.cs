@@ -12,14 +12,16 @@ namespace Lifepoint.IntegrationTests;
 /// <summary>The real Application + Infrastructure container, pointed at a throwaway database.</summary>
 internal static class TestServices
 {
-    public static async Task<ServiceProvider> BuildAsync(string connectionString, ICurrentUser currentUser)
+    public static async Task<ServiceProvider> BuildAsync(
+        string connectionString, ICurrentUser currentUser, IReadOnlyDictionary<string, string?>? settings = null)
     {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [$"ConnectionStrings:{Lifepoint.Infrastructure.DependencyInjection.ConnectionStringName}"] = connectionString,
-            })
-            .Build();
+        var values = new Dictionary<string, string?>
+        {
+            [$"ConnectionStrings:{Lifepoint.Infrastructure.DependencyInjection.ConnectionStringName}"] = connectionString,
+        };
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+            values[key] = value;
+        var config = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(config);
