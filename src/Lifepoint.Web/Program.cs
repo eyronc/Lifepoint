@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // don't advertise the server software
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -42,7 +43,11 @@ void ConfigureApi(HttpClient c)
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(15);
 }
-builder.Services.AddHttpClient<LifepointApiClient>(ConfigureApi);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<ForwardClientIpHandler>();
+builder.Services.AddTrustedProxies(builder.Configuration);
+// Sign-in and sign-up calls carry the browser's IP, so the API rate-limits per browser.
+builder.Services.AddHttpClient<LifepointApiClient>(ConfigureApi).AddHttpMessageHandler<ForwardClientIpHandler>();
 builder.Services.AddHttpClient<AdminApiClient>(ConfigureApi);
 builder.Services.AddHttpClient<PortalApiClient>(ConfigureApi);
 
@@ -51,6 +56,9 @@ builder.Services.Configure<VideoCallOptions>(builder.Configuration.GetSection(Vi
 builder.Services.AddSingleton<VideoRoomBroker>();
 
 var app = builder.Build();
+
+// First of all, so the HTTPS redirect, HSTS, rate limits and cookies see the browser, not the reverse proxy.
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {

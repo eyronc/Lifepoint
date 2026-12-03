@@ -10,6 +10,10 @@ namespace Lifepoint.Infrastructure.Identity;
 /// deactivated, and its security stamp hasn't changed since the token was issued. Deactivating a doctor or a staff
 /// member therefore cuts them off at once instead of when their token expires.
 /// </summary>
+/// <remarks>
+/// Deliberately uncached: one primary-key lookup per request is cheap, and any cache would let a deactivated
+/// account keep working for the cache's lifetime, which is exactly what this class exists to prevent.
+/// </remarks>
 public sealed class SessionValidator(UserManager<ApplicationUser> users)
 {
     public async Task<bool> IsCurrentAsync(ClaimsPrincipal principal, CancellationToken ct)
