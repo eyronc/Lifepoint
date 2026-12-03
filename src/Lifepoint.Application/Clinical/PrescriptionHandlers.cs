@@ -22,7 +22,7 @@ public sealed record PrescriptionPdf(byte[] Content, string FileName);
 public sealed record GetPrescriptionPdfQuery(Guid AppointmentId) : IRequest<PrescriptionPdf>;
 
 internal sealed class PrescriptionHandlers(
-    IApplicationDbContext db, ICurrentUser currentUser, IPrescriptionDocument document, ClinicTime clinic) :
+    IApplicationDbContext db, ICurrentUser currentUser, IPrescriptionDocument document, ClinicTime clinic, PhiReadAudit phiAudit) :
     IRequestHandler<GetMyVisitSummaryQuery, VisitSummaryDto>,
     IRequestHandler<GetPrescriptionPdfQuery, PrescriptionPdf>
 {
@@ -59,6 +59,7 @@ internal sealed class PrescriptionHandlers(
                 Specialty = a.Doctor.Specialty!.Name,
                 a.Doctor.LicenseNumber,
                 PatientName = a.Patient!.FullName,
+                PatientUserId = a.Patient.UserId,
                 a.Patient.DateOfBirth,
             })
             .FirstOrDefaultAsync(ct)
@@ -66,6 +67,9 @@ internal sealed class PrescriptionHandlers(
 
         var prescription = await ClinicalQueries.PrescriptionAsync(db, visit.Id, ct)
             ?? throw new NotFoundException("Prescription", query.AppointmentId);
+
+        if (visit.PatientUserId != userId) // the prescribing doctor printing it; a patient's own downloads aren't logged
+            await phiAudit.RecordAsync(PhiReadAudit.Prescription, prescription.Id, PhiReadAudit.PrescriptionFields, ct);
 
         var number = $"RX-{prescription.Id.ToString("N")[..12].ToUpperInvariant()}";
         var pdf = document.Render(new PrescriptionDocumentData(

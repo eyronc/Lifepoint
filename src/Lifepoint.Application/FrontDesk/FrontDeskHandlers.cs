@@ -44,7 +44,8 @@ internal sealed class FrontDeskHandlers(
     AppointmentBooker booker,
     AvailabilityService availability,
     ClinicTime clinic,
-    TimeProvider clock) :
+    TimeProvider clock,
+    PhiReadAudit phiAudit) :
     IRequestHandler<GetDayCalendarQuery, DayCalendarDto>,
     IRequestHandler<SearchPatientsQuery, PagedResult<PatientSummaryDto>>,
     IRequestHandler<GetPatientRecordQuery, PatientRecordDto>,
@@ -115,8 +116,12 @@ internal sealed class FrontDeskHandlers(
         return new PagedResult<PatientSummaryDto>(items, total, page, pageSize);
     }
 
-    public async Task<PatientRecordDto> Handle(GetPatientRecordQuery query, CancellationToken ct) =>
-        await ToRecordAsync(await FindPatientAsync(query.PatientId, ct), ct);
+    public async Task<PatientRecordDto> Handle(GetPatientRecordQuery query, CancellationToken ct)
+    {
+        var record = await ToRecordAsync(await FindPatientAsync(query.PatientId, ct), ct);
+        await phiAudit.RecordAsync(PhiReadAudit.Patient, query.PatientId, PhiReadAudit.DeskRecordFields, ct);
+        return record;
+    }
 
     public async Task<PatientSummaryDto> Handle(RegisterWalkInCommand command, CancellationToken ct)
     {

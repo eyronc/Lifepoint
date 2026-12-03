@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<Scheduling.AvailabilityService>();
         services.AddScoped<Booking.AppointmentBooker>();
+        services.AddScoped<Common.PhiReadAudit>();
         return services;
     }
 }

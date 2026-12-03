@@ -188,7 +188,7 @@ In Development, the API generates a random key on every start, so tokens stop wo
 - **Walk-in patients** have a record (`Patients.UserId` is null) but no online account.
 - **PHI encryption:** `Patients.MedicalHistoryEncrypted` is encrypted with ASP.NET Core Data Protection (purpose `Lifepoint.PHI.v1`). The keys are stored in the `DataProtectionKeys` table, so **back up that table together with the data**. Without the keys, the ciphertext can never be decrypted.
 - **Prescription PDFs** are rendered by [QuestPDF](https://www.questpdf.com) under its Community license, which is free for individuals and for organisations with under USD 1M annual revenue. A larger clinic needs a QuestPDF commercial license. The Web app serves them at `/files/prescriptions/{appointmentId}`, fetching from the API with the signed-in user's token.
-- **Audit trail:** every insert, update or delete of an `IAuditable` entity (patients, appointments, SOAP notes, prescriptions) writes a row to `AuditTrail` in the same transaction. The row records who made the change, what kind of change, which record, and the names of the changed fields (never their values). Auditing of reads is done in the query handlers, which are still to be built.
+- **Audit trail:** every insert, update or delete of an `IAuditable` entity (patients, appointments, SOAP notes, prescriptions) writes a row to `AuditTrail` in the same transaction. The row records who made the change, what kind of change, which record, and the names of the changed fields (never their values). Reads by clinic staff are logged too (`Action = Read`, with the names of the fields shown): a doctor opening a chart, the front desk opening a patient record, and a doctor printing a prescription (`PhiReadAudit`). A patient reading their own data is not logged.
 
 ## Roles
 
@@ -200,6 +200,22 @@ In Development, the API generates a random key on every start, so tokens stop wo
 | `Admin` | Clinic administrators: doctors, specialties, staff. Can also do everything Staff can | The `SeedAdmin` user-secret (Development) |
 
 The top bar and the dashboard show each user only the tools their roles allow; both read one list, `PortalLinks` in `src/Lifepoint.Web/Components/Layout`.
+
+## Security
+
+| Protection | Where | Details |
+|---|---|---|
+| Passwords | API (ASP.NET Core Identity) | At least 10 characters with upper, lower and a digit. 5 wrong passwords lock the account for 15 minutes. |
+| Sign-in rate limit | Web | `POST /login`, `/register`, `/forgot-password`: 10 per minute per browser IP (`RateLimiting:SignInPerMinute`). The 11th gets HTTP 429. |
+| Sign-in rate limit | API | `api/auth/*`: 60 per minute per IP (`RateLimiting:AuthPerMinute`). It is generous because every browser reaches the API through the Web server's one address; keep the API private behind the Web app in production. |
+| Session revocation | API | Tokens carry the account's security stamp. Every request checks that the account still exists, isn't deactivated, and has the same stamp (`SessionValidator`). Deactivating a doctor or staff member cuts them off at once, not when their token expires. |
+| Per-record access | API handlers | Patients reach only their own visits; doctors only their own patients' visits. Anything else is reported as not found, so its existence isn't revealed. |
+| Content Security Policy | Web | Scripts only from the site itself (no inline script), styles from the site and Google Fonts, no plugins, no framing, forms post only to the site. The camera and microphone are allowed for this site only (`Permissions-Policy`), for video visits. |
+| Other headers | Web and API | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a referrer policy, and `Cache-Control: no-store` on pages and API responses, so health data isn't cached. The API's CSP allows nothing (`default-src 'none'`). HSTS and the HTTPS redirect are on outside Development. |
+| PHI at rest | Database | Medical history is encrypted (see [Database](#database)); every change, and every staff read, is in `AuditTrail`. |
+| Dependencies | GitHub Actions | `.github/workflows/dependency-scan.yml` fails on any NuGet package, direct or transitive, with a known vulnerability. It runs on pushes and PRs to `main` and every Monday. Locally: `dotnet list Lifepoint.sln package --vulnerable --include-transitive`. |
+
+When the CSP blocks something, the browser console names the directive. Inline `<script>` blocks are deliberately not allowed: put scripts in `wwwroot/js`.
 
 ## Admin API
 

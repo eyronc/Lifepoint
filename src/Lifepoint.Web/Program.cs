@@ -29,6 +29,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.SlidingExpiration = false;
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSignInRateLimiting(builder.Configuration);
 builder.Services.AddCascadingAuthenticationState();
 
 // Under Aspire the API address arrives as services:api:http:0; standalone runs fall back to Api:BaseUrl.
@@ -57,6 +58,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+app.UseWebSecurityHeaders(app.Environment.IsDevelopment());
+app.UseRateLimiter();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 
 app.UseAuthentication();

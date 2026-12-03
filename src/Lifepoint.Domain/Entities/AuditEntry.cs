@@ -2,7 +2,7 @@ using Lifepoint.Domain.Enums;
 
 namespace Lifepoint.Domain.Entities;
 
-/// <summary>Append-only record of who changed which patient record, and how.</summary>
+/// <summary>Append-only record of who changed or read which patient record, and how.</summary>
 public sealed class AuditEntry
 {
     private AuditEntry() { }
@@ -23,7 +23,7 @@ public sealed class AuditEntry
     public string EntityName { get; private set; } = null!;
     public string EntityId { get; private set; } = null!;
 
-    /// <summary>Comma-separated names of changed properties. Never values: values may be PHI.</summary>
+    /// <summary>Comma-separated names of the changed (or, for reads, the shown) properties. Never values: values may be PHI.</summary>
     public string? ChangedProperties { get; private set; }
     public DateTimeOffset At { get; private set; }
 }

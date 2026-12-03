@@ -1,12 +1,16 @@
 using Lifepoint.Application.Auth;
 using Lifepoint.Shared.Auth;
 using MediatR;
+using Lifepoint.Api.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Lifepoint.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[EnableRateLimiting(ApiSecurity.AuthPolicy)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
 public sealed class AuthController(ISender sender) : ControllerBase
 {
     [HttpPost("login")]

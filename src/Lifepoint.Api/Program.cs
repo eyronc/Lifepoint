@@ -19,6 +19,7 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddControllers().AddJsonOptions(o => LifepointJson.Configure(o.JsonSerializerOptions));
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddApiRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
@@ -33,7 +34,9 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseApiSecurityHeaders();
 app.UseExceptionHandler();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
