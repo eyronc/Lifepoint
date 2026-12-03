@@ -1,0 +1,162 @@
+@page "/frontdesk/patients"
+@attribute [Authorize(Roles = Roles.FrontDesk)]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject PortalApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Patient records · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <a class="adm-back" href="frontdesk">← Front desk</a>
+    <header class="adm-header">
+        <div>
+            <h1>Patient records</h1>
+            <p>Online and walk-in patients. Open a record to edit details, see visits or book.</p>
+        </div>
+        @if (!_registering)
+        {
+            <button type="button" class="adm-btn adm-btn--primary" @onclick="StartRegister">+ Register walk-in</button>
+        }
+    </header>
+
+    @if (_registering)
+    {
+        <section class="adm-panel" aria-labelledby="walkin-title">
+            <h2 id="walkin-title">Register a walk-in</h2>
+            @if (_formError is not null)
+            {
+                <p class="adm-alert adm-alert--error" role="alert">@_formError</p>
+            }
+            <EditForm @key="_walkIn" Model="_walkIn" OnValidSubmit="RegisterAsync" novalidate>
+                <FluentValidationValidator />
+                <div class="adm-form-grid">
+                    <div class="adm-field">
+                        <label for="w-name">Full name</label>
+                        <InputText id="w-name" class="adm-input" @bind-Value="_walkIn.FullName" autocomplete="off" />
+                        <ValidationMessage For="() => _walkIn.FullName" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="w-dob">Date of birth</label>
+                        <InputDate id="w-dob" class="adm-input" @bind-Value="_walkIn.DateOfBirth" />
+                        <ValidationMessage For="() => _walkIn.DateOfBirth" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="w-phone">Phone</label>
+                        <InputText id="w-phone" type="tel" class="adm-input" @bind-Value="_walkIn.PhoneNumber" autocomplete="off" />
+                        <ValidationMessage For="() => _walkIn.PhoneNumber" />
+                    </div>
+                </div>
+                <div class="adm-field pf-history">
+                    <label for="w-history">Medical history (optional)</label>
+                    <InputTextArea id="w-history" class="adm-input" rows="3" @bind-Value="_walkIn.MedicalHistory" />
+                    <ValidationMessage For="() => _walkIn.MedicalHistory" />
+                </div>
+                <div class="adm-form-actions">
+                    <button type="button" class="adm-btn" @onclick="() => _registering = false">Cancel</button>
+                    <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">Register</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    <div class="adm-toolbar">
+        <div class="adm-search">
+            <label for="p-search" class="visually-hidden">Search patients</label>
+            <input id="p-search" class="adm-input" type="search" placeholder="Search by name, phone, username or email"
+                   value="@_search" @oninput="OnSearchInput" />
+        </div>
+    </div>
+
+    <div class="adm-card">
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Born</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">Account</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_page is null)
+                    {
+                        <tr><td colspan="4" class="adm-empty">Loading…</td></tr>
+                    }
+                    else if (_page.Items.Count == 0)
+                    {
+                        <tr><td colspan="4" class="adm-empty">No patients match.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var p in _page.Items)
+                        {
+                            <tr>
+                                <td><a href="frontdesk/patients/@p.Id">@p.FullName</a></td>
+                                <td>@p.DateOfBirth.ToString("MMM d, yyyy")</td>
+                                <td>@(p.PhoneNumber ?? "—")</td>
+                                <td>@(p.HasOnlineAccount ? $"Online · {p.Username}" : "Walk-in")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Pager Page="_page" OnPageChanged="GoToPageAsync" />
+    </div>
+</div>
+
+@code {
+    private PagedResult<PatientSummaryDto>? _page;
+    private string _search = "";
+    private int _pageNumber = 1;
+    private bool _registering, _busy;
+    private SavePatientRequest _walkIn = new();
+    private string? _error, _formError;
+    private readonly SearchDebouncer _debouncer = new();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.SearchPatientsAsync(_search, _pageNumber);
+        _error = result.Error;
+        _page = result.Value ?? new PagedResult<PatientSummaryDto>([], 0, 1, AdminPaging.DefaultPageSize);
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? "";
+        _debouncer.Run(() => InvokeAsync(async () => { _pageNumber = 1; await LoadAsync(); StateHasChanged(); }));
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _pageNumber = page;
+        await LoadAsync();
+    }
+
+    private void StartRegister()
+    {
+        _walkIn = new SavePatientRequest();
+        _registering = true;
+        _formError = null;
+    }
+
+    private async Task RegisterAsync()
+    {
+        _busy = true;
+        var result = await Api.RegisterWalkInAsync(_walkIn);
+        _busy = false;
+        _formError = result.Error;
+        if (result.Value is { } p) Navigation.NavigateTo($"frontdesk/patients/{p.Id}");
+    }
+
+    public void Dispose() => _debouncer.Dispose();
+}

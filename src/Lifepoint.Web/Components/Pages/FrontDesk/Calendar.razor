@@ -1,0 +1,327 @@
+@page "/frontdesk"
+@attribute [Authorize(Roles = Roles.FrontDesk)]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>Front desk · Lifepoint</PageTitle>
+
+<div class="adm-page fd-page">
+    <header class="adm-header">
+        <div>
+            <h1>Front desk</h1>
+            <p>One live calendar for online and front-desk bookings. Refreshes every 30 seconds. Times in @Clinic.TimeZoneId.</p>
+        </div>
+        <div class="adm-table__actions">
+            <a class="adm-btn" href="frontdesk/patients">Patient records</a>
+            <button type="button" class="adm-btn adm-btn--primary" @onclick="StartUrgent">+ Urgent walk-in</button>
+        </div>
+    </header>
+
+    <div class="adm-toolbar fd-datebar">
+        <button type="button" class="adm-btn adm-btn--small" @onclick="() => GoAsync(_date.AddDays(-1))" aria-label="Previous day">←</button>
+        <button type="button" class="adm-btn adm-btn--small" @onclick="() => GoAsync(Today)">Today</button>
+        <button type="button" class="adm-btn adm-btn--small" @onclick="() => GoAsync(_date.AddDays(1))" aria-label="Next day">→</button>
+        <label class="visually-hidden" for="fd-date">Date</label>
+        <input id="fd-date" type="date" class="adm-input fd-date" value="@_date.ToString("yyyy-MM-dd")" @onchange="OnDatePicked" />
+        <strong class="fd-dayname">@ClinicFormat.LongDate(_date)</strong>
+    </div>
+
+    @if (_notice is not null)
+    {
+        <p class="adm-alert adm-alert--success" role="status">@_notice</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_panel != Panel.None)
+    {
+        <section class="adm-panel" aria-labelledby="fd-panel-title">
+            <h2 id="fd-panel-title">
+                @(_panel == Panel.Urgent ? "Urgent walk-in: next free slot today" : $"Book {_bookDoctor?.DoctorName} at {Clinic.Time(_booking.StartsAt!.Value)}")
+            </h2>
+            @if (_panelError is not null)
+            {
+                <p class="adm-alert adm-alert--error" role="alert">@_panelError</p>
+            }
+            <PatientPicker @bind-Selected="_patient" />
+
+            @if (_panel == Panel.Book)
+            {
+                <div class="adm-form-grid fd-panel-fields">
+                    <div class="adm-field">
+                        <label for="fd-type">Visit type</label>
+                        <select id="fd-type" class="adm-select" @bind="_booking.Type">
+                            <option value="@VisitType.InClinic">At the clinic</option>
+                            <option value="@VisitType.Telemedicine">Video call</option>
+                        </select>
+                    </div>
+                    <div class="adm-field">
+                        <label for="fd-reason">Reason (optional)</label>
+                        <input id="fd-reason" class="adm-input" @bind="_booking.Reason" maxlength="@BookingLimits.ReasonMaxLength" />
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="adm-form-grid fd-panel-fields">
+                    <div class="adm-field">
+                        <label for="fd-urgent-doctor">Doctor</label>
+                        <select id="fd-urgent-doctor" class="adm-select"
+                                @onchange="e => _urgent.DoctorId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null">
+                            <option value="">Whoever is free first</option>
+                            @foreach (var d in _calendar?.Doctors ?? [])
+                            {
+                                <option value="@d.DoctorId">@d.DoctorName · @d.SpecialtyName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="adm-field">
+                        <label for="fd-urgent-reason">Reason</label>
+                        <input id="fd-urgent-reason" class="adm-input" @bind="_urgent.Reason" maxlength="@BookingLimits.ReasonMaxLength" placeholder="Urgent walk-in" />
+                    </div>
+                </div>
+            }
+
+            <div class="adm-form-actions">
+                <button type="button" class="adm-btn" @onclick="ClosePanel">Cancel</button>
+                <button type="button" class="adm-btn adm-btn--primary" disabled="@(_patient is null || _busy)" @onclick="ConfirmPanelAsync">
+                    @(_panel == Panel.Urgent ? "Take next free slot" : "Book")
+                </button>
+            </div>
+        </section>
+    }
+
+    @if (_calendar is null)
+    {
+        <p class="adm-empty">Loading…</p>
+    }
+    else if (_calendar.Doctors.Count == 0)
+    {
+        <div class="adm-card adm-empty">No active doctors. An admin can add them under Doctors.</div>
+    }
+    else
+    {
+        <div class="fd-grid">
+            @foreach (var d in _calendar.Doctors)
+            {
+                <section class="adm-card fd-doctor" aria-label="@d.DoctorName">
+                    <header class="fd-doctor__head">
+                        <div>
+                            <strong>@d.DoctorName</strong>
+                            <span class="adm-table__sub">@d.SpecialtyName</span>
+                        </div>
+                        @if (d.OnLeave) { <span class="adm-badge adm-badge--inactive">On leave</span> }
+                    </header>
+
+                    @if (d.Appointments.Count == 0)
+                    {
+                        <p class="adm-empty fd-none">No visits booked.</p>
+                    }
+                    else
+                    {
+                        <ul class="fd-visits">
+                            @foreach (var a in d.Appointments)
+                            {
+                                <li class="fd-visit fd-visit--@a.Status.ToString().ToLowerInvariant()">
+                                    <span class="fd-visit__time adm-num">@Clinic.Time(a.StartsAt)</span>
+                                    <span class="fd-visit__who">
+                                        <a href="frontdesk/patients/@a.PatientId">@a.PatientName</a>
+                                        @if (!string.IsNullOrWhiteSpace(a.Reason)) { <span class="adm-table__sub">@a.Reason</span> }
+                                    </span>
+                                    <span class="vs-tags"><VisitTypeTag Type="a.Type" /> <StatusBadge Status="a.Status" /></span>
+                                    <span class="adm-table__actions">
+                                        @if (_confirmCancelId == a.Id)
+                                        {
+                                            <span class="adm-confirm">
+                                                Cancel?
+                                                <button type="button" class="adm-btn adm-btn--small adm-btn--danger" disabled="@_busy" @onclick="() => ActAsync(a, CancelAction)">Yes</button>
+                                                <button type="button" class="adm-btn adm-btn--small" @onclick="() => _confirmCancelId = null">No</button>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            @if (a.Status == VisitStatus.Scheduled && _date == Today)
+                                            {
+                                                <button type="button" class="adm-btn adm-btn--small adm-btn--primary" disabled="@_busy" @onclick="() => ActAsync(a, CheckInAction)" aria-label="Check in @a.PatientName">Check in</button>
+                                            }
+                                            @if (a.Status == VisitStatus.Scheduled && a.EndsAt <= DateTimeOffset.UtcNow)
+                                            {
+                                                <button type="button" class="adm-btn adm-btn--small" disabled="@_busy" @onclick="() => ActAsync(a, NoShowAction)" aria-label="Mark @a.PatientName as no-show">No-show</button>
+                                            }
+                                            @if (a.Status is VisitStatus.Scheduled or VisitStatus.CheckedIn)
+                                            {
+                                                <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _confirmCancelId = a.Id" aria-label="Cancel visit for @a.PatientName">Cancel</button>
+                                            }
+                                        }
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (d.OpenSlots.Count > 0)
+                    {
+                        <div class="fd-open">
+                            <span class="adm-table__sub">Open: book a time</span>
+                            <div class="bk-times">
+                                @foreach (var slot in d.OpenSlots)
+                                {
+                                    <button type="button" class="bk-time" @onclick="() => StartBook(d, slot)" aria-label="Book @d.DoctorName at @Clinic.Time(slot.StartsAt)">@Clinic.Time(slot.StartsAt)</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const string CheckInAction = "check-in", CancelAction = "cancel", NoShowAction = "no-show";
+    private enum Panel { None, Book, Urgent }
+
+    [SupplyParameterFromQuery(Name = "patient")] private Guid? PreselectedPatient { get; set; }
+
+    private DateOnly _date;
+    private DayCalendarDto? _calendar;
+    private Panel _panel;
+    private DoctorDayDto? _bookDoctor;
+    private DeskBookingRequest _booking = new();
+    private UrgentWalkInRequest _urgent = new();
+    private PatientSummaryDto? _patient;
+    private Guid? _confirmCancelId;
+    private bool _busy;
+    private string? _error, _notice, _panelError;
+    private CancellationTokenSource? _refreshCts;
+
+    private DateOnly Today => Clinic.Today(DateTimeOffset.UtcNow);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _date = Today;
+        if (PreselectedPatient is { } id && (await Api.GetPatientRecordAsync(id)).Value is { } record)
+            _patient = record.Patient;
+        await LoadAsync();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        _refreshCts = new CancellationTokenSource();
+        _ = RefreshLoopAsync(_refreshCts.Token);
+    }
+
+    /// <summary>Keeps the shared calendar current while the page is open (online bookings arrive at any time).</summary>
+    private async Task RefreshLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                await InvokeAsync(async () => { if (!_busy) { await LoadAsync(); StateHasChanged(); } });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.GetDayCalendarAsync(_date);
+        _error = result.Error;
+        if (result.Value is { } c) _calendar = c;
+    }
+
+    private async Task GoAsync(DateOnly date)
+    {
+        _date = date;
+        _notice = null;
+        _calendar = null;
+        ClosePanel();
+        await LoadAsync();
+    }
+
+    private Task OnDatePicked(ChangeEventArgs e) =>
+        DateOnly.TryParse(e.Value?.ToString(), out var d) ? GoAsync(d) : Task.CompletedTask;
+
+    private void StartBook(DoctorDayDto doctor, SlotDto slot)
+    {
+        _bookDoctor = doctor;
+        _booking = new DeskBookingRequest { DoctorId = doctor.DoctorId, StartsAt = slot.StartsAt };
+        _panel = Panel.Book;
+        _panelError = null;
+    }
+
+    private void StartUrgent()
+    {
+        _urgent = new UrgentWalkInRequest();
+        _panel = Panel.Urgent;
+        _panelError = null;
+    }
+
+    private void ClosePanel()
+    {
+        _panel = Panel.None;
+        _panelError = null;
+    }
+
+    private async Task ConfirmPanelAsync()
+    {
+        _busy = true;
+        ApiResult<AppointmentDto> result;
+        if (_panel == Panel.Book)
+        {
+            _booking.PatientId = _patient!.Id;
+            result = await Api.DeskBookAsync(_booking);
+        }
+        else
+        {
+            _urgent.PatientId = _patient!.Id;
+            result = await Api.UrgentWalkInAsync(_urgent);
+        }
+        _busy = false;
+
+        if (!result.Succeeded)
+        {
+            _panelError = result.Error;
+            await LoadAsync();
+            return;
+        }
+
+        var a = result.Value!;
+        _notice = _panel == Panel.Urgent
+            ? $"{a.PatientName} is checked in with {a.DoctorName} at {Clinic.Time(a.StartsAt)}."
+            : $"Booked {a.PatientName} with {a.DoctorName} at {Clinic.DateTime(a.StartsAt)}.";
+        ClosePanel();
+        _patient = null;
+        _date = Clinic.Today(a.StartsAt); // show the day the visit landed on
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(AppointmentDto a, string action)
+    {
+        _busy = true;
+        var result = await Api.DeskActionAsync(a.Id, action);
+        _busy = false;
+        _confirmCancelId = null;
+        _error = result.Error;
+        _notice = result.Succeeded
+            ? action switch
+            {
+                CheckInAction => $"{a.PatientName} is checked in. {a.DoctorName}'s queue shows them as waiting.",
+                NoShowAction => $"{a.PatientName} marked as no-show.",
+                _ => $"Cancelled {a.PatientName}'s visit. The slot is open again.",
+            }
+            : null;
+        await LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        _refreshCts?.Cancel();
+        _refreshCts?.Dispose();
+    }
+}

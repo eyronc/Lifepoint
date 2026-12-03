@@ -35,7 +35,7 @@ public class AppointmentTests
     public void Follows_happy_path_and_raises_check_in_for_waiting_room()
     {
         var appointment = Book();
-        appointment.CheckIn();
+        appointment.CheckIn(DateTimeOffset.UtcNow);
         appointment.Start();
         appointment.Complete();
 
@@ -59,7 +59,7 @@ public class AppointmentTests
     {
         var appointment = Book();
         appointment.Cancel();
-        appointment.Invoking(a => a.CheckIn()).Should().Throw<DomainException>();
+        appointment.Invoking(a => a.CheckIn(DateTimeOffset.UtcNow)).Should().Throw<DomainException>();
     }
 
     [Fact]

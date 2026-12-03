@@ -19,6 +19,9 @@ public static class PortalLinks
         (Roles.Patient, new("book", "Book a visit", "Choose a doctor and a time, at the clinic or by video.")),
         (Roles.Patient, new("appointments", "My appointments", "Upcoming and past visits.")),
         (Roles.Patient, new("profile", "My profile", "Your details and medical history.")),
+        (Roles.Staff, new("frontdesk", "Front desk", "The live calendar: check-in, walk-ins, bookings.")),
+        (Roles.Staff, new("frontdesk/patients", "Patient records", "Find, register and update patients.")),
+        (Roles.Admin, new("frontdesk", "Front desk", "Stand in at the front desk.")),
         (Roles.Doctor, new("doctor/schedule", "My schedule", "Your weekly hours, leave and open slots.")),
     ];
 

@@ -1,4 +1,6 @@
+using Lifepoint.Shared.Admin;
 using Lifepoint.Shared.Booking;
+using Lifepoint.Shared.FrontDesk;
 using Lifepoint.Shared.Scheduling;
 using Microsoft.AspNetCore.Components.Authorization;
 
@@ -39,4 +41,30 @@ public sealed class PortalApiClient(HttpClient http, AuthenticationStateProvider
 
     public Task<ApiResult<AppointmentDto>> CancelMyAppointmentAsync(Guid id, CancellationToken ct = default) =>
         SendAsync<AppointmentDto>(HttpMethod.Post, $"api/patient/appointments/{id}/cancel", null, ct);
+
+    public Task<ApiResult<DayCalendarDto>> GetDayCalendarAsync(DateOnly? date, CancellationToken ct = default) =>
+        SendAsync<DayCalendarDto>(HttpMethod.Get, "api/frontdesk/calendar?" + Query(("date", date?.ToString("yyyy-MM-dd"))), null, ct);
+
+    public Task<ApiResult<PagedResult<PatientSummaryDto>>> SearchPatientsAsync(string? search, int page, CancellationToken ct = default) =>
+        SendAsync<PagedResult<PatientSummaryDto>>(HttpMethod.Get,
+            "api/frontdesk/patients?" + Query(("search", search), ("page", page.ToString())), null, ct);
+
+    public Task<ApiResult<PatientRecordDto>> GetPatientRecordAsync(Guid id, CancellationToken ct = default) =>
+        SendAsync<PatientRecordDto>(HttpMethod.Get, $"api/frontdesk/patients/{id}", null, ct);
+
+    public Task<ApiResult<PatientSummaryDto>> RegisterWalkInAsync(SavePatientRequest request, CancellationToken ct = default) =>
+        SendAsync<PatientSummaryDto>(HttpMethod.Post, "api/frontdesk/patients", request, ct);
+
+    public Task<ApiResult<PatientRecordDto>> UpdatePatientAsync(Guid id, SavePatientRequest request, CancellationToken ct = default) =>
+        SendAsync<PatientRecordDto>(HttpMethod.Put, $"api/frontdesk/patients/{id}", request, ct);
+
+    public Task<ApiResult<AppointmentDto>> DeskBookAsync(DeskBookingRequest request, CancellationToken ct = default) =>
+        SendAsync<AppointmentDto>(HttpMethod.Post, "api/frontdesk/appointments", request, ct);
+
+    public Task<ApiResult<AppointmentDto>> UrgentWalkInAsync(UrgentWalkInRequest request, CancellationToken ct = default) =>
+        SendAsync<AppointmentDto>(HttpMethod.Post, "api/frontdesk/appointments/urgent", request, ct);
+
+    /// <summary><paramref name="action"/> is "check-in", "cancel" or "no-show".</summary>
+    public Task<ApiResult<AppointmentDto>> DeskActionAsync(Guid appointmentId, string action, CancellationToken ct = default) =>
+        SendAsync<AppointmentDto>(HttpMethod.Post, $"api/frontdesk/appointments/{appointmentId}/{action}", null, ct);
 }

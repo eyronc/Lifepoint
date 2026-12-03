@@ -1,0 +1,130 @@
+@implements IDisposable
+@inject PortalApiClient Api
+
+<div class="fd-picker">
+    @if (Selected is not null)
+    {
+        <div class="fd-picked">
+            <div>
+                <strong>@Selected.FullName</strong>
+                <span class="adm-table__sub">Born @ClinicFormat.Date(Selected.DateOfBirth) @(Selected.PhoneNumber is null ? "" : $"· {Selected.PhoneNumber}")</span>
+            </div>
+            <button type="button" class="adm-btn adm-btn--small" @onclick="Clear">Change</button>
+        </div>
+    }
+    else if (_registering)
+    {
+        @if (_error is not null)
+        {
+            <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+        }
+        <EditForm @key="_walkIn" Model="_walkIn" OnValidSubmit="RegisterAsync" novalidate>
+            <FluentValidationValidator />
+            <div class="adm-form-grid">
+                <div class="adm-field">
+                    <label for="wi-name">Full name</label>
+                    <InputText id="wi-name" class="adm-input" @bind-Value="_walkIn.FullName" autocomplete="off" />
+                    <ValidationMessage For="() => _walkIn.FullName" />
+                </div>
+                <div class="adm-field">
+                    <label for="wi-dob">Date of birth</label>
+                    <InputDate id="wi-dob" class="adm-input" @bind-Value="_walkIn.DateOfBirth" />
+                    <ValidationMessage For="() => _walkIn.DateOfBirth" />
+                </div>
+                <div class="adm-field">
+                    <label for="wi-phone">Phone</label>
+                    <InputText id="wi-phone" type="tel" class="adm-input" @bind-Value="_walkIn.PhoneNumber" autocomplete="off" />
+                    <ValidationMessage For="() => _walkIn.PhoneNumber" />
+                </div>
+            </div>
+            <div class="adm-form-actions">
+                <button type="button" class="adm-btn" @onclick="() => _registering = false">Back to search</button>
+                <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">Register walk-in</button>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        <div class="adm-toolbar">
+            <div class="adm-search">
+                <label for="@_searchId" class="visually-hidden">Find a patient</label>
+                <input id="@_searchId" class="adm-input" type="search" placeholder="Find a patient by name, phone, username or email"
+                       value="@_search" @oninput="OnSearchInput" autocomplete="off" />
+            </div>
+            <button type="button" class="adm-btn" @onclick="StartRegister">+ New walk-in</button>
+        </div>
+        @if (_results is { Count: > 0 })
+        {
+            <ul class="fd-results">
+                @foreach (var p in _results)
+                {
+                    <li>
+                        <button type="button" class="fd-result" @onclick="() => SelectAsync(p)">
+                            <strong>@p.FullName</strong>
+                            <span class="adm-table__sub">Born @ClinicFormat.Date(p.DateOfBirth) @(p.PhoneNumber is null ? "" : $"· {p.PhoneNumber}") @(p.HasOnlineAccount ? $"· @{p.Username}" : "· walk-in")</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        else if (_results is not null && !string.IsNullOrWhiteSpace(_search))
+        {
+            <p class="adm-empty">No patient matches. Register them as a new walk-in.</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public PatientSummaryDto? Selected { get; set; }
+    [Parameter] public EventCallback<PatientSummaryDto?> SelectedChanged { get; set; }
+
+    private readonly string _searchId = $"patient-search-{Guid.NewGuid():N}";
+    private readonly SearchDebouncer _debouncer = new();
+    private string _search = "";
+    private IReadOnlyList<PatientSummaryDto>? _results;
+    private bool _registering, _busy;
+    private SavePatientRequest _walkIn = new();
+    private string? _error;
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? "";
+        _debouncer.Run(() => InvokeAsync(async () =>
+        {
+            if (string.IsNullOrWhiteSpace(_search)) _results = null;
+            else _results = (await Api.SearchPatientsAsync(_search, 1)).Value?.Items ?? [];
+            StateHasChanged();
+        }));
+    }
+
+    private void StartRegister()
+    {
+        _walkIn = new SavePatientRequest { FullName = _search.Trim() };
+        _registering = true;
+        _error = null;
+    }
+
+    private async Task RegisterAsync()
+    {
+        _busy = true;
+        var result = await Api.RegisterWalkInAsync(_walkIn);
+        _busy = false;
+        _error = result.Error;
+        if (result.Value is { } p)
+        {
+            _registering = false;
+            await SelectAsync(p);
+        }
+    }
+
+    private Task SelectAsync(PatientSummaryDto p) => SelectedChanged.InvokeAsync(p);
+
+    private Task Clear()
+    {
+        _search = "";
+        _results = null;
+        return SelectedChanged.InvokeAsync(null);
+    }
+
+    public void Dispose() => _debouncer.Dispose();
+}

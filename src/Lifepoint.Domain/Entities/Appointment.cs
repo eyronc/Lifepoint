@@ -61,9 +61,11 @@ public sealed class Appointment : Entity, IAuditable
         return appointment;
     }
 
-    public void CheckIn()
+    /// <summary>The patient has arrived at the front desk, so they are ready to be seen.</summary>
+    public void CheckIn(DateTimeOffset now)
     {
         TransitionTo(AppointmentStatus.CheckedIn);
+        PatientReadyAt ??= now;
         Raise(new PatientCheckedIn(Id, DoctorId, PatientId));
     }
 

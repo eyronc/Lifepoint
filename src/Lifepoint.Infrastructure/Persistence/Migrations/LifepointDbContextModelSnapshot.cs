@@ -236,7 +236,7 @@ namespace Lifepoint.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
@@ -635,8 +635,7 @@ namespace Lifepoint.Infrastructure.Persistence.Migrations
                     b.HasOne("Lifepoint.Infrastructure.Identity.ApplicationUser", null)
                         .WithOne()
                         .HasForeignKey("Lifepoint.Domain.Entities.PatientProfile", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Lifepoint.Domain.Entities.Prescription", b =>

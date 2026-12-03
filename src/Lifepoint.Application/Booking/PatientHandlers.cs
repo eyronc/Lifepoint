@@ -43,8 +43,9 @@ internal sealed class PatientHandlers(
         patient.MedicalHistory = string.IsNullOrWhiteSpace(r.MedicalHistory) ? null : r.MedicalHistory.Trim();
 
         // Keep the sign-in account's display name in step. Saves the profile in the same SaveChanges.
-        var account = (await identity.GetAccountsAsync([patient.UserId], ct)).GetValueOrDefault(patient.UserId);
-        var updated = await identity.UpdateAccountAsync(patient.UserId, patient.FullName, account?.Email ?? "", ct);
+        var userId = patient.UserId!.Value; // the current patient always has an account
+        var account = (await identity.GetAccountsAsync([userId], ct)).GetValueOrDefault(userId);
+        var updated = await identity.UpdateAccountAsync(userId, patient.FullName, account?.Email ?? "", ct);
         if (!updated.Succeeded)
             return Result<PatientProfileDto>.Failure([.. updated.Errors]);
         await db.SaveChangesAsync(ct);
@@ -102,7 +103,7 @@ internal sealed class PatientHandlers(
 
     private async Task<PatientProfileDto> ToDtoAsync(PatientProfile p, CancellationToken ct)
     {
-        var account = (await identity.GetAccountsAsync([p.UserId], ct)).GetValueOrDefault(p.UserId);
+        var account = p.UserId is { } userId ? (await identity.GetAccountsAsync([userId], ct)).GetValueOrDefault(userId) : null;
         return new PatientProfileDto(p.Id, p.FullName, p.DateOfBirth, p.PhoneNumber, p.MedicalHistory, account?.Email, account?.Username);
     }
 }
