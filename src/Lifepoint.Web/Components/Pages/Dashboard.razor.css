@@ -1,5 +1,11 @@
+.lp-dashboard {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 72rem;
+    margin: 0 auto;
+}
+
 .lp-welcome {
-    max-width: 40rem;
     padding: 2rem;
     border: 1px solid var(--lp-mint-border);
     border-radius: var(--lp-radius);
@@ -13,17 +19,58 @@
     font-size: 1.5rem;
 }
 
-.lp-welcome__next {
-    color: var(--lp-teal);
+.lp-welcome p {
+    margin: 0;
 }
 
-.lp-welcome__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 0.75rem;
+.lp-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
 }
 
-.lp-welcome__links a {
+.lp-tile {
+    display: grid;
+    gap: 0.35rem;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--lp-mint-border);
+    border-radius: 18px;
+    background: var(--lp-white);
+    box-shadow: var(--lp-shadow);
+    color: var(--lp-ink);
     text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lp-tile:hover,
+.lp-tile:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 36px -12px rgb(6 95 70 / 0.25);
+}
+
+.lp-tile:focus-visible {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 2px;
+}
+
+.lp-tile__label {
+    color: var(--lp-forest);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.lp-tile__desc {
+    color: #3b4a54;
+    font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-tile {
+        transition: none;
+    }
+
+    .lp-tile:hover,
+    .lp-tile:focus-visible {
+        transform: none;
+    }
 }

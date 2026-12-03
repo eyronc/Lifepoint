@@ -1,15 +1,10 @@
 using FluentAssertions;
-using Lifepoint.Application;
 using Lifepoint.Application.Abstractions;
 using Lifepoint.Application.Admin;
 using Lifepoint.Application.Common;
-using Lifepoint.Infrastructure;
-using Lifepoint.Infrastructure.Persistence;
 using Lifepoint.Shared.Admin;
 using MediatR;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
 
 namespace Lifepoint.IntegrationTests;
 
@@ -22,40 +17,13 @@ public sealed class AdminDoctorsTests(PostgresFixture fx) : IAsyncLifetime
 {
     private ServiceProvider _services = null!;
 
-    public async Task InitializeAsync()
-    {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [$"ConnectionStrings:{Lifepoint.Infrastructure.DependencyInjection.ConnectionStringName}"] = fx.ConnectionString,
-            })
-            .Build();
-
-        var services = new ServiceCollection();
-        services.AddSingleton<IConfiguration>(config);
-        services.AddLogging();
-        services.AddApplication();
-        services.AddInfrastructure(config, isDevelopment: true);
-        services.AddSingleton(Substitute.For<ICurrentUser>());
-        _services = services.BuildServiceProvider();
-
-        await DatabaseInitializer.InitializeAsync(_services); // roles
-    }
+    public async Task InitializeAsync() => _services = await TestServices.BuildAsync(fx);
 
     public async Task DisposeAsync() => await _services.DisposeAsync();
 
-    /// <summary>Each call gets a fresh scope (fresh DbContext), like separate HTTP requests.</summary>
-    private async Task<T> Send<T>(IRequest<T> request)
-    {
-        await using var scope = _services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request);
-    }
+    private Task<T> Send<T>(IRequest<T> request) => TestServices.SendAsync(_services, request);
 
-    private async Task<T> WithIdentity<T>(Func<IIdentityService, Task<T>> action)
-    {
-        await using var scope = _services.CreateAsyncScope();
-        return await action(scope.ServiceProvider.GetRequiredService<IIdentityService>());
-    }
+    private Task<T> WithIdentity<T>(Func<IIdentityService, Task<T>> action) => TestServices.WithIdentityAsync(_services, action);
 
     private static string Unique(string prefix) => $"{prefix}-{Guid.NewGuid():N}"[..(prefix.Length + 13)];
 

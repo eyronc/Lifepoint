@@ -22,4 +22,12 @@ public interface IIdentityService
     Task SetAccountEnabledAsync(Guid userId, bool enabled, CancellationToken ct);
 
     Task<IReadOnlyDictionary<Guid, UserAccount>> GetAccountsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct);
+
+    /// <summary>Staff accounts ordered by name. <paramref name="search"/> matches name, username or email, ignoring case.</summary>
+    Task<PagedResult<StaffDto>> ListStaffAsync(string? search, bool includeInactive, int page, int pageSize, CancellationToken ct);
+
+    /// <summary>The account, or null when it doesn't exist or isn't in the Staff role.</summary>
+    Task<StaffDto?> GetStaffAsync(Guid userId, CancellationToken ct);
+
+    Task<Result<StaffDto>> CreateStaffAsync(CreateStaffRequest request, CancellationToken ct);
 }

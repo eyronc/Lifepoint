@@ -21,9 +21,10 @@ Lifepoint Medical Center is an all-in-one website for a hospital network. Patien
 | `/login` | Sign in (username + password) | Working end to end once the API and database run |
 | `/register` | Patient self-registration | Working end to end once the API and database run |
 | `/forgot-password` | Password reset request | Design only. The API has no reset-email endpoint yet, so the page says so instead of pretending a link was sent |
-| `/dashboard` | Signed-in landing (requires login). Admins get links to the admin tools | The Patient and Doctor portals are the next build phase |
+| `/dashboard` | Signed-in landing (requires login) with a tile for every tool the user's roles can open | Working |
 | `/admin/doctors` | Admin only: list, search (name, license, specialty), filter by specialty, add, edit, deactivate/reactivate doctors. Adding a doctor creates their Doctor sign-in account; deactivating locks it | Working end to end |
 | `/admin/specialties` | Admin only: list, search, add, rename, deactivate/reactivate specialties. An inactive specialty stays on existing doctors but can't be given to new ones | Working end to end |
+| `/admin/staff` | Admin only: list, search, add, edit, deactivate/reactivate front-desk (Staff) accounts | Working end to end |
 
 All pages are responsive (phone, tablet, laptop, large monitor) and animate in on navigation; animations are off for users who ask their OS for reduced motion.
 
@@ -145,6 +146,17 @@ In Development, the API generates a random key on every start, so tokens stop wo
 - **PHI encryption:** `Patients.MedicalHistoryEncrypted` is encrypted with ASP.NET Core Data Protection (purpose `Lifepoint.PHI.v1`). The keys are stored in the `DataProtectionKeys` table, so **back up that table together with the data**. Without the keys, the ciphertext can never be decrypted.
 - **Audit trail:** every insert, update or delete of an `IAuditable` entity (patients, appointments, SOAP notes, prescriptions) writes a row to `AuditTrail` in the same transaction. The row records who made the change, what kind of change, which record, and the names of the changed fields (never their values). Auditing of reads is done in the query handlers, which are still to be built.
 
+## Roles
+
+| Role | Who | Gets an account by |
+|---|---|---|
+| `Patient` | People booking visits | Registering at `/register` |
+| `Doctor` | Clinicians | An Admin adding them at `/admin/doctors` |
+| `Staff` | Front desk: walk-ins, check-in, the shared calendar, patient records | An Admin adding them at `/admin/staff` |
+| `Admin` | Clinic administrators: doctors, specialties, staff. Can also do everything Staff can | The `SeedAdmin` user-secret (Development) |
+
+The top bar and the dashboard show each user only the tools their roles allow; both read one list, `PortalLinks` in `src/Lifepoint.Web/Components/Layout`.
+
 ## Admin API
 
 Every route needs a JWT with the `Admin` role (`401` without a token, `403` for other roles). Business-rule failures return `400` with a validation problem; unknown ids return `404`.
@@ -160,6 +172,10 @@ Every route needs a JWT with the `Admin` role (`401` without a token, `403` for 
 | `POST /api/admin/doctors` | Creates the doctor profile and a Doctor sign-in account in one transaction. License numbers are unique ignoring case |
 | `PUT /api/admin/doctors/{id}` | Edit name, email, specialty, license (not username or password) |
 | `POST /api/admin/doctors/{id}/deactivate` · `/reactivate` | Deactivating locks the doctor's account indefinitely, so they can't sign in; reactivating unlocks it |
+| `GET /api/admin/staff?search=&includeInactive=&page=&pageSize=` | Paged list of Staff accounts. `search` matches name, username or email |
+| `POST /api/admin/staff` | Create a Staff account |
+| `PUT /api/admin/staff/{id}` | Edit name and email |
+| `POST /api/admin/staff/{id}/deactivate` · `/reactivate` | Lock or unlock the account. Ids outside the Staff role return 404, so these routes can't touch doctors, patients or admins |
 
 A token issued before a deactivation stays valid until it expires (`Jwt:LifetimeMinutes`), because API tokens aren't checked against the account on each request.
 

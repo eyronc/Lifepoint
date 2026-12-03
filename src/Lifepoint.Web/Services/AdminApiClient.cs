@@ -48,6 +48,23 @@ public sealed class AdminApiClient(HttpClient http, AuthenticationStateProvider 
     public Task<ApiResult<DoctorDto>> SetDoctorActiveAsync(Guid id, bool active, CancellationToken ct = default) =>
         SendAsync<DoctorDto>(HttpMethod.Post, $"api/admin/doctors/{id}/{(active ? "reactivate" : "deactivate")}", null, ct);
 
+    public Task<ApiResult<PagedResult<StaffDto>>> ListStaffAsync(
+        string? search, bool includeInactive, int page, int pageSize = AdminPaging.DefaultPageSize, CancellationToken ct = default) =>
+        SendAsync<PagedResult<StaffDto>>(HttpMethod.Get, "api/admin/staff?" + Query(
+            ("search", search),
+            ("includeInactive", includeInactive ? "true" : null),
+            ("page", page.ToString()),
+            ("pageSize", pageSize.ToString())), null, ct);
+
+    public Task<ApiResult<StaffDto>> CreateStaffAsync(CreateStaffRequest request, CancellationToken ct = default) =>
+        SendAsync<StaffDto>(HttpMethod.Post, "api/admin/staff", request, ct);
+
+    public Task<ApiResult<StaffDto>> UpdateStaffAsync(Guid id, UpdateStaffRequest request, CancellationToken ct = default) =>
+        SendAsync<StaffDto>(HttpMethod.Put, $"api/admin/staff/{id}", request, ct);
+
+    public Task<ApiResult<StaffDto>> SetStaffActiveAsync(Guid id, bool active, CancellationToken ct = default) =>
+        SendAsync<StaffDto>(HttpMethod.Post, $"api/admin/staff/{id}/{(active ? "reactivate" : "deactivate")}", null, ct);
+
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         try

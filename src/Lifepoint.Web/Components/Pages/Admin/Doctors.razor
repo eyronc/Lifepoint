@@ -226,19 +226,7 @@
                 </tbody>
             </table>
         </div>
-        @if (_page is { Total: > 0 })
-        {
-            <div class="adm-pager">
-                <span>
-                    Showing @((_page.Page - 1) * _page.PageSize + 1)–@((_page.Page - 1) * _page.PageSize + _page.Items.Count) of @_page.Total
-                </span>
-                <div class="adm-pager__buttons">
-                    <button type="button" class="adm-btn adm-btn--small" disabled="@(_page.Page <= 1)" @onclick="() => GoToPageAsync(_page.Page - 1)">Previous</button>
-                    <span class="adm-num" aria-live="polite">Page @_page.Page of @_page.PageCount</span>
-                    <button type="button" class="adm-btn adm-btn--small" disabled="@(_page.Page >= _page.PageCount)" @onclick="() => GoToPageAsync(_page.Page + 1)">Next</button>
-                </div>
-            </div>
-        }
+        <Pager Page="_page" OnPageChanged="GoToPageAsync" />
     </div>
 </div>
 

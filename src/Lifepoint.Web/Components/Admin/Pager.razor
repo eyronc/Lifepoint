@@ -1,0 +1,18 @@
+@typeparam TItem
+
+@if (Page is { Total: > 0 })
+{
+    <div class="adm-pager">
+        <span>Showing @((Page.Page - 1) * Page.PageSize + 1)–@((Page.Page - 1) * Page.PageSize + Page.Items.Count) of @Page.Total</span>
+        <div class="adm-pager__buttons">
+            <button type="button" class="adm-btn adm-btn--small" disabled="@(Page.Page <= 1)" @onclick="() => OnPageChanged.InvokeAsync(Page.Page - 1)">Previous</button>
+            <span class="adm-num" aria-live="polite">Page @Page.Page of @Page.PageCount</span>
+            <button type="button" class="adm-btn adm-btn--small" disabled="@(Page.Page >= Page.PageCount)" @onclick="() => OnPageChanged.InvokeAsync(Page.Page + 1)">Next</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public PagedResult<TItem>? Page { get; set; }
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+}
