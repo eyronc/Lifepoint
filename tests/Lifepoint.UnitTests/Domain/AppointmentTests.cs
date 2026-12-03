@@ -71,4 +71,57 @@ public class AppointmentTests
         appointment.MarkNoShow(Slot.End);
         appointment.Status.Should().Be(AppointmentStatus.NoShow);
     }
+
+    [Fact]
+    public void Waiting_room_opens_15_minutes_before_a_video_visit()
+    {
+        var appointment = Book();
+        FluentActions.Invoking(() => appointment.JoinWaitingRoom(Slot.Start.AddMinutes(-16)))
+            .Should().Throw<DomainException>().WithMessage("*15 minutes before*");
+
+        var at = Slot.Start.AddMinutes(-15);
+        appointment.JoinWaitingRoom(at);
+
+        appointment.Status.Should().Be(AppointmentStatus.CheckedIn);
+        appointment.PatientReadyAt.Should().Be(at);
+        appointment.DomainEvents.Should().ContainSingle(e => e is PatientCheckedIn);
+    }
+
+    [Fact]
+    public void Rejoining_the_waiting_room_changes_nothing()
+    {
+        var appointment = Book();
+        appointment.JoinWaitingRoom(Slot.Start);
+        appointment.JoinWaitingRoom(Slot.Start.AddMinutes(5));
+        appointment.Start();
+        appointment.JoinWaitingRoom(Slot.Start.AddMinutes(10));
+
+        appointment.Status.Should().Be(AppointmentStatus.InProgress);
+        appointment.PatientReadyAt.Should().Be(Slot.Start);
+        appointment.DomainEvents.OfType<PatientCheckedIn>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Waiting_room_closes_when_the_slot_ends()
+    {
+        FluentActions.Invoking(() => Book().JoinWaitingRoom(Slot.End))
+            .Should().Throw<DomainException>().WithMessage("*passed*");
+    }
+
+    [Fact]
+    public void Clinic_and_closed_visits_have_no_waiting_room()
+    {
+        var clinic = Appointment.Book(Guid.NewGuid(), Guid.NewGuid(), Slot, AppointmentType.InClinic, null, Now);
+        FluentActions.Invoking(() => clinic.JoinWaitingRoom(Slot.Start))
+            .Should().Throw<DomainException>().WithMessage("*front desk*");
+
+        var cancelled = Book();
+        cancelled.Cancel();
+        FluentActions.Invoking(() => cancelled.JoinWaitingRoom(Slot.Start))
+            .Should().Throw<DomainException>().WithMessage("*no longer open*");
+    }
+
+    [Fact]
+    public void Ui_and_domain_agree_on_when_the_waiting_room_opens() =>
+        Lifepoint.Shared.Booking.VideoVisits.WaitingRoomOpensBefore.Should().Be(Appointment.WaitingRoomOpensBefore);
 }

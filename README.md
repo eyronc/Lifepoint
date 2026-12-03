@@ -57,6 +57,10 @@ All pages are responsive (phone, tablet, laptop, large monitor) and animate in o
 |---|---|
 | <img src="docs/screenshots/admin-doctors-mobile.png" alt="Admin doctors on a phone" width="260"> | <img src="docs/screenshots/admin-specialties-mobile.png" alt="Admin specialties on a phone" width="260"> |
 
+| Video visit: patient in the waiting room | Video visit: doctor in the call, notes below |
+|---|---|
+| ![Patient waiting room](docs/screenshots/video-patient-waiting.png) | ![Doctor in a video call](docs/screenshots/video-doctor-in-call.png) |
+
 | Landing (phone) | Login (phone) | Register (phone) |
 |---|---|---|
 | <img src="docs/screenshots/landing-mobile.png" alt="Landing on a phone" width="260"> | <img src="docs/screenshots/login-mobile.png" alt="Login on a phone" width="260"> | <img src="docs/screenshots/register-mobile.png" alt="Register on a phone" width="260"> |
@@ -143,6 +147,30 @@ The Aspire dashboard opens at http://localhost:15100 and starts the API, then We
 ### Clinic time zone
 
 Working hours, leave days and every time on screen use the clinic's wall clock, set with `Clinic:TimeZone` (an IANA id, default `Asia/Manila`) in the API and the Web app's configuration. The database stores UTC.
+
+### Video visits
+
+From 15 minutes before a video visit until its slot ends, the patient's `/appointments` shows **I'm ready: join the waiting room**. That checks them in online (`POST api/patient/appointments/{id}/ready`, the same `Appointment.CheckIn` the front desk uses) and opens `/visits/{id}/call`. The doctor sees "in the online waiting room" on the visit page, and **Start visit** opens the call above the SOAP notes. Completing the visit ends the call for both sides.
+
+How it works:
+
+- **Media is peer to peer (WebRTC).** Audio and video go browser to browser; the server never sees them.
+- **Signalling rides on the Blazor circuits.** `VideoRoomBroker` (a singleton in the Web app) holds one room per visit, with at most one patient and one doctor. It relays offers, answers and ICE candidates between the two circuits. It accepts only those three message kinds, caps each at 64 KB, and ignores anyone who isn't currently in the room. A second tab of the same person takes over the first. Pages join a room only after the API has returned the visit as the user's own.
+- **Camera blocked?** The call still works one way, and the page says how to allow the camera. Browsers only allow the camera on `https` or `localhost`.
+
+Before going to production:
+
+1. **TURN server.** With no ICE servers configured (the default), calls connect only when both browsers can reach each other directly: the same machine or network. Across the internet, many networks need a relay. Run a TURN server such as [coturn](https://github.com/coturn/coturn) and list it in the Web app's configuration:
+   ```json
+   "Video": {
+     "IceServers": [
+       { "Urls": [ "stun:turn.example.com:3478" ] },
+       { "Urls": [ "turn:turn.example.com:3478", "turns:turn.example.com:5349" ], "Username": "<user>", "Credential": "<secret>" }
+     ]
+   }
+   ```
+   Whatever is configured is sent to the browser, so use short-lived TURN credentials (coturn's `use-auth-secret` REST scheme) rather than a long-lived password.
+2. **One Web instance, or a backplane.** The rooms live in the Web app's memory, so both participants must be connected to the same instance. Before scaling out, put a shared backplane (for example Redis pub/sub) behind `VideoRoomBroker`, or route each visit to the same instance with sticky sessions.
 
 ### JWT signing key
 

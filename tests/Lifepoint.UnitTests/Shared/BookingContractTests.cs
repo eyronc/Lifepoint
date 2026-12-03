@@ -68,4 +68,26 @@ public class BookingContractTests
         new UpdatePatientProfileRequestValidator(clock).Validate(request).Errors
             .Should().ContainSingle(e => e.ErrorMessage == "Date of birth cannot be in the future.");
     }
+
+    private static readonly DateTimeOffset VisitStart = new(2027, 1, 4, 9, 0, 0, TimeSpan.Zero);
+
+    private static AppointmentDto Visit(VisitType type, VisitStatus status) => new(
+        Guid.NewGuid(), Guid.NewGuid(), "Dr. Cruz", "Pediatrics", Guid.NewGuid(), "Ana", VisitStart, VisitStart.AddMinutes(30),
+        type, status, null, false, status != VisitStatus.Scheduled);
+
+    [Theory]
+    [InlineData(VisitStatus.Scheduled, -16, false)]
+    [InlineData(VisitStatus.Scheduled, -15, true)]
+    [InlineData(VisitStatus.Scheduled, 29, true)]
+    [InlineData(VisitStatus.Scheduled, 30, false)]
+    [InlineData(VisitStatus.CheckedIn, 45, true)]   // a running-late doctor can still be on the call
+    [InlineData(VisitStatus.InProgress, 45, true)]
+    [InlineData(VisitStatus.Completed, 0, false)]
+    [InlineData(VisitStatus.Cancelled, 0, false)]
+    public void Patients_can_join_a_video_visit_from_15_minutes_before_until_it_closes(VisitStatus status, int minutesFromStart, bool expected) =>
+        VideoVisits.CanJoin(Visit(VisitType.Telemedicine, status), VisitStart.AddMinutes(minutesFromStart)).Should().Be(expected);
+
+    [Fact]
+    public void Clinic_visits_have_no_video_call() =>
+        VideoVisits.CanJoin(Visit(VisitType.InClinic, VisitStatus.CheckedIn), VisitStart).Should().BeFalse();
 }

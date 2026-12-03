@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inject PortalApiClient Api
 @inject ClinicTime Clinic
+@using Lifepoint.Web.Services.Video
 
 <PageTitle>Visit · Lifepoint</PageTitle>
 
@@ -68,19 +69,26 @@
                 {
                     <div class="adm-card adm-empty">
                         @(a.Type == VisitType.Telemedicine
-                            ? "The patient hasn't joined the waiting room yet. This page shows them when they do (refresh My day)."
+                            ? $"The patient hasn't joined the online waiting room yet. It opens {VideoVisits.WaitingRoomOpensBefore.TotalMinutes:0} minutes before the visit; reload this page to check again."
                             : "The patient hasn't checked in at the front desk yet.")
                     </div>
                 }
                 else if (a.Status == VisitStatus.CheckedIn)
                 {
                     <section class="adm-panel">
-                        <h2>The patient is waiting</h2>
-                        <p>Start the visit to write notes and a prescription.</p>
+                        <h2>@(a.Type == VisitType.Telemedicine ? "The patient is in the online waiting room" : "The patient is waiting")</h2>
+                        <p>@(a.Type == VisitType.Telemedicine ? "Start the visit to open the video call and write notes and a prescription." : "Start the visit to write notes and a prescription.")</p>
                         <div class="adm-form-actions">
                             <button type="button" class="adm-btn adm-btn--primary" disabled="@_busy" @onclick="StartAsync">Start visit</button>
                         </div>
                     </section>
+                }
+
+                @if (a.Status == VisitStatus.InProgress && a.Type == VisitType.Telemedicine)
+                {
+                    @* Rendered only after the API returned this visit as the doctor's own. Completing the visit removes
+                       the call, which ends it for the patient too. *@
+                    <VideoCall AppointmentId="a.Id" Role="VideoRole.Doctor" PeerName="@_c.Patient.FullName" />
                 }
 
                 @if (a.Status is VisitStatus.InProgress or VisitStatus.Completed)

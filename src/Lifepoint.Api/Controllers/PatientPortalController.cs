@@ -67,4 +67,10 @@ public sealed class PatientPortalController(ISender sender) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<AppointmentDto> Cancel(Guid id, CancellationToken ct) => sender.Send(new CancelMyAppointmentCommand(id), ct);
+
+    /// <summary>"I'm ready" for a video visit: checks the patient in online, from 15 minutes before the start.</summary>
+    [HttpPost("appointments/{id:guid}/ready")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<AppointmentDto> Ready(Guid id, CancellationToken ct) => sender.Send(new JoinWaitingRoomCommand(id), ct);
 }

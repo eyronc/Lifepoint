@@ -43,6 +43,9 @@ public sealed class PortalApiClient(HttpClient http, AuthenticationStateProvider
     public Task<ApiResult<AppointmentDto>> CancelMyAppointmentAsync(Guid id, CancellationToken ct = default) =>
         SendAsync<AppointmentDto>(HttpMethod.Post, $"api/patient/appointments/{id}/cancel", null, ct);
 
+    public Task<ApiResult<AppointmentDto>> JoinWaitingRoomAsync(Guid id, CancellationToken ct = default) =>
+        SendAsync<AppointmentDto>(HttpMethod.Post, $"api/patient/appointments/{id}/ready", null, ct);
+
     public Task<ApiResult<DayCalendarDto>> GetDayCalendarAsync(DateOnly? date, CancellationToken ct = default) =>
         SendAsync<DayCalendarDto>(HttpMethod.Get, "api/frontdesk/calendar?" + Query(("date", date?.ToString("yyyy-MM-dd"))), null, ct);
 
