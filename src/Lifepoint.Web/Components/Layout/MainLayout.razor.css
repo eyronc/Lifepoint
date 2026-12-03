@@ -19,6 +19,31 @@
     background: var(--lp-mint);
 }
 
+.lp-topbar__home {
+    display: inline-flex;
+}
+
+.lp-topbar__nav {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.lp-topbar__nav ::deep a {
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    color: var(--lp-mint);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.lp-topbar__nav ::deep a:hover,
+.lp-topbar__nav ::deep a.active {
+    background: rgb(255 255 255 / 0.14);
+    color: var(--lp-white);
+}
+
 .lp-topbar__logout {
     display: flex;
     align-items: center;
@@ -39,6 +64,21 @@
 .lp-topbar__logout button:hover {
     background: var(--lp-mint);
     color: var(--lp-forest);
+}
+
+@media (max-width: 40rem) {
+    .lp-topbar {
+        flex-wrap: wrap;
+    }
+
+    .lp-topbar__nav {
+        order: 3;
+        flex-basis: 100%;
+    }
+
+    .lp-topbar__logout span {
+        display: none;
+    }
 }
 
 .lp-main {

@@ -8,9 +8,21 @@ public sealed class Specialty : Entity
 
     public Specialty(string name)
     {
+        Rename(name);
+    }
+
+    public string Name { get; private set; } = null!;
+
+    /// <summary>Inactive specialties stay on existing doctors but can't be given to new ones.</summary>
+    public bool IsActive { get; private set; } = true;
+
+    public void Rename(string name)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         Name = name.Trim();
     }
 
-    public string Name { get; private set; } = null!;
+    public void Deactivate() => IsActive = false;
+
+    public void Reactivate() => IsActive = true;
 }

@@ -36,6 +36,9 @@ public sealed class PostgresFixture : IAsyncLifetime
         }.ConnectionString;
     }
 
+    /// <summary>Connection string of this run's throwaway database.</summary>
+    public string ConnectionString => _connectionString;
+
     public IDataProtectionProvider DataProtection { get; } = new EphemeralDataProtectionProvider();
     public Guid ActingUserId { get; } = Guid.NewGuid();
 

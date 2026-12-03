@@ -2,7 +2,13 @@
 
 <div class="lp-shell">
     <header class="lp-topbar">
-        <img class="lp-topbar__logo" src="images/lifepoint-logo.svg" alt="Lifepoint Medical Center" />
+        <a href="dashboard" class="lp-topbar__home"><img class="lp-topbar__logo" src="images/lifepoint-logo.svg" alt="Lifepoint Medical Center" /></a>
+        <AuthorizeView Roles="@Roles.Admin" Context="admin">
+            <nav class="lp-topbar__nav" aria-label="Admin">
+                <NavLink href="admin/doctors">Doctors</NavLink>
+                <NavLink href="admin/specialties">Specialties</NavLink>
+            </nav>
+        </AuthorizeView>
         <AuthorizeView>
             <Authorized>
                 <form method="post" action="account/logout" class="lp-topbar__logout">

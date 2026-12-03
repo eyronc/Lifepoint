@@ -8,6 +8,17 @@
         <h1>Welcome, @context.User.FindFirst("full_name")?.Value</h1>
         <p>Signed in as <strong>@context.User.Identity?.Name</strong>
             (@string.Join(", ", context.User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value)))</p>
-        <p class="lp-welcome__next">The Patient, Doctor and Admin portals are the next build phase.</p>
+        <AuthorizeView Roles="@Roles.Admin" Context="admin">
+            <Authorized>
+                <p class="lp-welcome__next">Admin tools:</p>
+                <div class="lp-welcome__links">
+                    <a class="adm-btn adm-btn--primary" href="admin/doctors">Manage doctors</a>
+                    <a class="adm-btn" href="admin/specialties">Manage specialties</a>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <p class="lp-welcome__next">The Patient and Doctor portals are the next build phase.</p>
+            </NotAuthorized>
+        </AuthorizeView>
     </section>
 </AuthorizeView>
