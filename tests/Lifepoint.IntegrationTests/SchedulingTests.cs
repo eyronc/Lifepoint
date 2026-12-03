@@ -16,18 +16,10 @@ using NSubstitute;
 namespace Lifepoint.IntegrationTests;
 
 [Collection(nameof(PostgresCollection))]
-public sealed class SchedulingTests(PostgresFixture fx) : IAsyncLifetime
+public sealed class SchedulingTests(PostgresFixture fx)
 {
     private static readonly ClinicTime Clinic = new();
-    private readonly ICurrentUser _currentUser = Substitute.For<ICurrentUser>();
-    private ServiceProvider _services = null!;
-
-    public async Task InitializeAsync() =>
-        _services = await TestServices.BuildAsync(fx, s => s.AddSingleton(_currentUser));
-
-    public async Task DisposeAsync() => await _services.DisposeAsync();
-
-    private Task<T> Send<T>(IRequest<T> request) => TestServices.SendAsync(_services, request);
+    private Task<T> Send<T>(IRequest<T> request) => TestServices.SendAsync(fx.Services, request);
 
     /// <summary>A doctor working every day 08:00-18:00 clinic time in 60-minute slots.</summary>
     private async Task<DoctorDto> NewDoctorAsync()
@@ -126,9 +118,9 @@ public sealed class SchedulingTests(PostgresFixture fx) : IAsyncLifetime
     public async Task A_doctor_reads_their_own_schedule()
     {
         var doctor = await NewDoctorAsync();
-        var userId = await TestServices.WithIdentityAsync(_services, async i =>
+        var userId = await TestServices.WithIdentityAsync(fx.Services, async i =>
             (await i.LoginAsync(doctor.Username, "Str0ngPassword", default)).Value!.UserId);
-        _currentUser.UserId.Returns(userId);
+        fx.CurrentUser.UserId.Returns(userId);
 
         var mine = await Send(new GetMyScheduleQuery());
 

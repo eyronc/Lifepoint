@@ -10,15 +10,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lifepoint.IntegrationTests;
 
 [Collection(nameof(PostgresCollection))]
-public sealed class AdminStaffTests(PostgresFixture fx) : IAsyncLifetime
+public sealed class AdminStaffTests(PostgresFixture fx)
 {
-    private ServiceProvider _services = null!;
-
-    public async Task InitializeAsync() => _services = await TestServices.BuildAsync(fx);
-
-    public async Task DisposeAsync() => await _services.DisposeAsync();
-
-    private Task<T> Send<T>(IRequest<T> request) => TestServices.SendAsync(_services, request);
+    private Task<T> Send<T>(IRequest<T> request) => TestServices.SendAsync(fx.Services, request);
 
     private static CreateStaffRequest NewStaff(string? name = null)
     {
@@ -41,7 +35,7 @@ public sealed class AdminStaffTests(PostgresFixture fx) : IAsyncLifetime
         var created = await Send(new CreateStaffCommand(request));
 
         created.Succeeded.Should().BeTrue(string.Join(" ", created.Errors));
-        var login = await TestServices.WithIdentityAsync(_services, i => i.LoginAsync(request.Username, request.Password, default));
+        var login = await TestServices.WithIdentityAsync(fx.Services, i => i.LoginAsync(request.Username, request.Password, default));
         login.Value!.Roles.Should().Equal(Roles.Staff);
     }
 
@@ -67,11 +61,11 @@ public sealed class AdminStaffTests(PostgresFixture fx) : IAsyncLifetime
         var staff = (await Send(new CreateStaffCommand(request))).Value!;
 
         (await Send(new SetStaffActiveCommand(staff.Id, false))).IsActive.Should().BeFalse();
-        (await TestServices.WithIdentityAsync(_services, i => i.LoginAsync(request.Username, request.Password, default)))
+        (await TestServices.WithIdentityAsync(fx.Services, i => i.LoginAsync(request.Username, request.Password, default)))
             .Errors.Should().ContainSingle().Which.Should().Contain("deactivated");
 
         (await Send(new SetStaffActiveCommand(staff.Id, true))).IsActive.Should().BeTrue();
-        (await TestServices.WithIdentityAsync(_services, i => i.LoginAsync(request.Username, request.Password, default)))
+        (await TestServices.WithIdentityAsync(fx.Services, i => i.LoginAsync(request.Username, request.Password, default)))
             .Succeeded.Should().BeTrue();
     }
 
@@ -98,12 +92,12 @@ public sealed class AdminStaffTests(PostgresFixture fx) : IAsyncLifetime
             Password = "Str0ngPassword",
             ConfirmPassword = "Str0ngPassword",
         };
-        var patientId = (await TestServices.WithIdentityAsync(_services, i => i.RegisterPatientAsync(patient, default))).Value;
+        var patientId = (await TestServices.WithIdentityAsync(fx.Services, i => i.RegisterPatientAsync(patient, default))).Value;
 
         await FluentActions.Awaiting(() => Send(new SetStaffActiveCommand(patientId, false))).Should().ThrowAsync<NotFoundException>();
         await FluentActions.Awaiting(() => Send(new UpdateStaffCommand(patientId, new UpdateStaffRequest { FullName = "X", Email = "x@example.com" })))
             .Should().ThrowAsync<NotFoundException>();
-        (await TestServices.WithIdentityAsync(_services, i => i.LoginAsync(patient.Username, patient.Password, default)))
+        (await TestServices.WithIdentityAsync(fx.Services, i => i.LoginAsync(patient.Username, patient.Password, default)))
             .Succeeded.Should().BeTrue("the patient account must be untouched");
     }
 }

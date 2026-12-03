@@ -1,3 +1,4 @@
+using Lifepoint.Application.Common;
 using FluentAssertions;
 using Lifepoint.Domain.Entities;
 using Lifepoint.Domain.Enums;
@@ -54,7 +55,9 @@ public sealed class SchedulingConstraintTests(PostgresFixture fx)
 
         var act = () => SaveAsync(Book(doctor, b, 15, 45));
 
-        var ex = (await act.Should().ThrowAsync<DbUpdateException>()).Which.InnerException
+        var taken = (await act.Should().ThrowAsync<SlotTakenException>()).Which;
+        taken.PatientConflict.Should().BeFalse();
+        var ex = taken.InnerException.Should().BeOfType<DbUpdateException>().Subject.InnerException
             .Should().BeOfType<PostgresException>().Subject;
         ex.SqlState.Should().Be(PostgresErrorCodes.ExclusionViolation);
         ex.ConstraintName.Should().Be(AppointmentConstraints.DoctorNoOverlap);
@@ -69,8 +72,10 @@ public sealed class SchedulingConstraintTests(PostgresFixture fx)
 
         var act = () => SaveAsync(Book(doctor2, patient, 10, 40));
 
-        (await act.Should().ThrowAsync<DbUpdateException>()).Which.InnerException
-            .Should().BeOfType<PostgresException>().Which.ConstraintName.Should().Be(AppointmentConstraints.PatientNoOverlap);
+        var taken = (await act.Should().ThrowAsync<SlotTakenException>()).Which;
+        taken.PatientConflict.Should().BeTrue();
+        taken.InnerException!.InnerException.Should().BeOfType<PostgresException>()
+            .Which.ConstraintName.Should().Be(AppointmentConstraints.PatientNoOverlap);
     }
 
     [Fact]

@@ -1,0 +1,5 @@
+<span class="vs-type @(Type == VisitType.Telemedicine ? "vs-type--video" : "vs-type--clinic")">@(Type == VisitType.Telemedicine ? "Video" : "In clinic")</span>
+
+@code {
+    [Parameter, EditorRequired] public VisitType Type { get; set; }
+}

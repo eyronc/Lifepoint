@@ -6,19 +6,18 @@ using Lifepoint.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
 
 namespace Lifepoint.IntegrationTests;
 
-/// <summary>The real Application + Infrastructure container, pointed at the fixture's throwaway database.</summary>
+/// <summary>The real Application + Infrastructure container, pointed at a throwaway database.</summary>
 internal static class TestServices
 {
-    public static async Task<ServiceProvider> BuildAsync(PostgresFixture fx, Action<IServiceCollection>? configure = null)
+    public static async Task<ServiceProvider> BuildAsync(string connectionString, ICurrentUser currentUser)
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [$"ConnectionStrings:{Lifepoint.Infrastructure.DependencyInjection.ConnectionStringName}"] = fx.ConnectionString,
+                [$"ConnectionStrings:{Lifepoint.Infrastructure.DependencyInjection.ConnectionStringName}"] = connectionString,
             })
             .Build();
 
@@ -28,11 +27,10 @@ internal static class TestServices
         services.AddApplication();
         services.AddInfrastructure(config, isDevelopment: true);
         services.AddSingleton(new ClinicTime());
-        services.AddSingleton(Substitute.For<ICurrentUser>());
-        configure?.Invoke(services);
+        services.AddSingleton(currentUser);
         var provider = services.BuildServiceProvider();
 
-        await DatabaseInitializer.InitializeAsync(provider); // roles
+        await DatabaseInitializer.InitializeAsync(provider); // migrations + roles
         return provider;
     }
 

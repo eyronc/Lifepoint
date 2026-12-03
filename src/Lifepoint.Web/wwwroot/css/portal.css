@@ -1,0 +1,251 @@
+/* Patient, doctor and front-desk screens. Built on the --lp-* tokens (app.css) and the adm-* parts (admin.css). */
+
+/* Tabs rendered as buttons (in-page switches rather than links) */
+.adm-tabs .adm-tab {
+    padding: 0.6rem 1.1rem;
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    background: transparent;
+    color: var(--lp-forest);
+    font: 500 1rem var(--lp-font);
+    cursor: pointer;
+}
+
+.adm-tabs .adm-tab:hover {
+    background: var(--lp-mint);
+}
+
+.adm-tabs .adm-tab.active {
+    background: var(--lp-forest);
+    color: var(--lp-white);
+}
+
+.adm-tabs .adm-tab:focus-visible {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 2px;
+}
+
+/* Booking steps */
+.bk-steps {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bk-step {
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px solid var(--lp-mint-border);
+    border-radius: 18px;
+    background: var(--lp-white);
+    box-shadow: var(--lp-shadow);
+    animation: lp-rise 0.25s ease-out both;
+}
+
+.bk-step h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    color: var(--lp-forest);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.bk-num {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--lp-forest);
+    color: var(--lp-white);
+    font-size: 0.9rem;
+}
+
+.bk-chips,
+.bk-dates,
+.bk-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.bk-times {
+    margin-top: 1rem;
+}
+
+.bk-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: 0.6rem;
+}
+
+.bk-types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.bk-chip,
+.bk-card,
+.bk-date,
+.bk-time,
+.bk-type {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.6rem 0.95rem;
+    border: 1px solid var(--lp-soft-shadow);
+    border-radius: 12px;
+    background: var(--lp-white);
+    color: var(--lp-ink);
+    font: 400 0.95rem var(--lp-font);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.bk-card {
+    padding: 0.85rem 1rem;
+}
+
+.bk-time {
+    min-width: 6rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.bk-type {
+    position: relative;
+    padding: 1rem 1.1rem;
+}
+
+.bk-type input {
+    position: absolute;
+    opacity: 0;
+}
+
+.bk-chip:hover,
+.bk-card:hover,
+.bk-date:hover:not(:disabled),
+.bk-time:hover,
+.bk-type:hover {
+    border-color: var(--lp-mint-border);
+    background: #f2fdf8;
+}
+
+.bk-chip:focus-visible,
+.bk-card:focus-visible,
+.bk-date:focus-visible,
+.bk-time:focus-visible,
+.bk-type:focus-within {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 2px;
+}
+
+.bk-chip.is-selected,
+.bk-card.is-selected,
+.bk-date.is-selected,
+.bk-time.is-selected,
+.bk-type.is-selected {
+    border-color: var(--lp-forest);
+    background: var(--lp-mint);
+    box-shadow: inset 0 0 0 1px var(--lp-forest);
+}
+
+.bk-date:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.bk-summary {
+    margin: 1rem 0 0;
+    color: var(--lp-forest);
+    font-weight: 600;
+}
+
+.bk-done p {
+    margin: 0 0 0.75rem;
+    line-height: 1.5;
+}
+
+/* Visit lists */
+.vs-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.vs-item {
+    display: grid;
+    grid-template-columns: minmax(8rem, 10rem) 1fr auto auto;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    padding: 1rem 1.25rem;
+}
+
+.vs-when,
+.vs-what {
+    display: grid;
+    gap: 0.15rem;
+}
+
+.vs-when strong,
+.vs-what strong {
+    color: var(--lp-forest);
+}
+
+.vs-reason {
+    color: #3b4a54;
+    font-size: 0.88rem;
+}
+
+.vs-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+@media (max-width: 48rem) {
+    .vs-item {
+        grid-template-columns: 1fr;
+    }
+
+    .vs-actions {
+        justify-content: flex-start;
+    }
+}
+
+.vs-badge,
+.vs-type {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vs-badge--scheduled { background: #e0f2fe; color: #075985; }
+.vs-badge--checkedin { background: #fef3c7; color: #92400e; }
+.vs-badge--inprogress { background: var(--lp-mint); color: var(--lp-forest); }
+.vs-badge--completed { background: #ecfdf5; color: #047857; }
+.vs-badge--cancelled { background: #eef1f3; color: #5d6b72; }
+.vs-badge--noshow { background: #fdecea; color: var(--lp-danger); }
+
+.vs-type--clinic { border: 1px solid var(--lp-forest); color: var(--lp-forest); }
+.vs-type--video { border: 1px solid var(--lp-teal); color: #0e7c83; }
+
+.pf-history {
+    margin-top: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-step {
+        animation: none;
+    }
+}

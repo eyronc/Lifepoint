@@ -1,0 +1,257 @@
+@page "/book"
+@attribute [Authorize(Roles = Roles.Patient)]
+@rendermode InteractiveServer
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>Book a visit · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <header class="adm-header">
+        <div>
+            <h1>Book a visit</h1>
+            <p>Same steps for a clinic visit or a video checkup. Times are in @Clinic.TimeZoneId time.</p>
+        </div>
+    </header>
+
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_booked is not null)
+    {
+        <section class="adm-panel bk-done" aria-labelledby="booked-title">
+            <h2 id="booked-title">You're booked</h2>
+            <p>
+                <strong>@_booked.DoctorName</strong> (@_booked.SpecialtyName)<br />
+                @Clinic.DateTime(_booked.StartsAt) · @(_booked.Type == VisitType.Telemedicine ? "Video call" : "At the clinic")
+            </p>
+            <p class="adm-table__sub">
+                @(_booked.Type == VisitType.Telemedicine
+                    ? "A few minutes before your time, open My appointments and enter the waiting room. The doctor is told the moment you're ready."
+                    : "Your slot is reserved. Check in at the front desk when you arrive.")
+            </p>
+            <div class="adm-form-actions">
+                <a class="adm-btn" href="appointments">My appointments</a>
+                <button type="button" class="adm-btn adm-btn--primary" @onclick="StartOver">Book another</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        <ol class="bk-steps">
+            <li class="bk-step">
+                <h2><span class="bk-num">1</span> Specialty</h2>
+                @if (_specialties is null)
+                {
+                    <p class="adm-empty">Loading…</p>
+                }
+                else if (_specialties.Count == 0)
+                {
+                    <p class="adm-empty">No doctors are taking bookings right now.</p>
+                }
+                else
+                {
+                    <div class="bk-chips" role="group" aria-label="Specialty">
+                        @foreach (var s in _specialties)
+                        {
+                            <button type="button" class="bk-chip @(s.Id == _specialtyId ? "is-selected" : null)" aria-pressed="@(s.Id == _specialtyId)"
+                                    @onclick="() => ChooseSpecialtyAsync(s.Id)">
+                                @s.Name <span class="adm-table__sub">@s.DoctorCount @(s.DoctorCount == 1 ? "doctor" : "doctors")</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </li>
+
+            @if (_doctors is not null)
+            {
+                <li class="bk-step">
+                    <h2><span class="bk-num">2</span> Doctor</h2>
+                    <div class="bk-cards" role="group" aria-label="Doctor">
+                        @foreach (var d in _doctors)
+                        {
+                            <button type="button" class="bk-card @(d.Id == _doctorId ? "is-selected" : null)" aria-pressed="@(d.Id == _doctorId)"
+                                    @onclick="() => ChooseDoctorAsync(d.Id)">
+                                <strong>@d.FullName</strong>
+                                <span class="adm-table__sub">@d.SpecialtyName</span>
+                            </button>
+                        }
+                    </div>
+                </li>
+            }
+
+            @if (_days is not null)
+            {
+                <li class="bk-step">
+                    <h2><span class="bk-num">3</span> Day and time</h2>
+                    @if (_days.All(d => d.Slots.Count == 0))
+                    {
+                        <p class="adm-empty">No open times in the next @Days days. Try another doctor.</p>
+                    }
+                    else
+                    {
+                        <div class="bk-dates" role="group" aria-label="Day">
+                            @foreach (var d in _days)
+                            {
+                                <button type="button" class="bk-date @(d.Date == _date ? "is-selected" : null)" disabled="@(d.Slots.Count == 0)"
+                                        aria-pressed="@(d.Date == _date)" @onclick="() => ChooseDate(d.Date)">
+                                    <span>@ClinicFormat.Date(d.Date)</span>
+                                    <span class="adm-table__sub">@(d.Slots.Count == 0 ? "Full" : $"{d.Slots.Count} open")</span>
+                                </button>
+                            }
+                        </div>
+                        @if (SelectedDay is { } day)
+                        {
+                            <div class="bk-times" role="group" aria-label="Time on @ClinicFormat.Date(day.Date)">
+                                @foreach (var slot in day.Slots)
+                                {
+                                    <button type="button" class="bk-time @(slot.StartsAt == _form.StartsAt ? "is-selected" : null)"
+                                            aria-pressed="@(slot.StartsAt == _form.StartsAt)" @onclick="() => _form.StartsAt = slot.StartsAt">
+                                        @Clinic.Time(slot.StartsAt)
+                                    </button>
+                                }
+                            </div>
+                        }
+                    }
+                </li>
+            }
+
+            @if (_form.StartsAt is not null)
+            {
+                <li class="bk-step">
+                    <h2><span class="bk-num">4</span> How you'll be seen</h2>
+                    <EditForm Model="_form" OnValidSubmit="BookAsync" novalidate>
+                        <FluentValidationValidator />
+                        <div class="bk-types" role="radiogroup" aria-label="Visit type">
+                            <label class="bk-type @(_form.Type == VisitType.InClinic ? "is-selected" : null)">
+                                <input type="radio" name="visit-type" checked="@(_form.Type == VisitType.InClinic)" @onchange="() => _form.Type = VisitType.InClinic" />
+                                <strong>At the clinic</strong>
+                                <span class="adm-table__sub">Your slot is reserved; check in at the front desk.</span>
+                            </label>
+                            <label class="bk-type @(_form.Type == VisitType.Telemedicine ? "is-selected" : null)">
+                                <input type="radio" name="visit-type" checked="@(_form.Type == VisitType.Telemedicine)" @onchange="() => _form.Type = VisitType.Telemedicine" />
+                                <strong>Video call from home</strong>
+                                <span class="adm-table__sub">Join the online waiting room a few minutes before.</span>
+                            </label>
+                        </div>
+                        <div class="adm-field">
+                            <label for="reason">Reason for the visit (optional)</label>
+                            <InputTextArea id="reason" class="adm-input" rows="3" @bind-Value="_form.Reason" />
+                            <ValidationMessage For="() => _form.Reason" />
+                        </div>
+                        <p class="bk-summary">
+                            @SelectedDoctor?.FullName · @Clinic.DateTime(_form.StartsAt.Value)
+                        </p>
+                        <div class="adm-form-actions">
+                            <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">Confirm booking</button>
+                        </div>
+                    </EditForm>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+@code {
+    private const int Days = 14;
+
+    [SupplyParameterFromQuery(Name = "doctor")] private Guid? PreselectedDoctor { get; set; }
+
+    private IReadOnlyList<SpecialtyOption>? _specialties;
+    private IReadOnlyList<DoctorOption>? _doctors;
+    private IReadOnlyList<DayAvailabilityDto>? _days;
+    private Guid? _specialtyId, _doctorId;
+    private DateOnly? _date;
+    private BookAppointmentRequest _form = new();
+    private AppointmentDto? _booked;
+    private bool _busy;
+    private string? _error;
+
+    private DayAvailabilityDto? SelectedDay => _days?.FirstOrDefault(d => d.Date == _date);
+    private DoctorOption? SelectedDoctor => _doctors?.FirstOrDefault(d => d.Id == _doctorId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var specialties = await Api.ListBookableSpecialtiesAsync();
+        _error = specialties.Error;
+        _specialties = specialties.Value ?? [];
+
+        if (PreselectedDoctor is { } doctorId)
+        {
+            var doctors = await Api.ListBookableDoctorsAsync(null, null);
+            if (doctors.Value?.FirstOrDefault(d => d.Id == doctorId) is { } doctor)
+            {
+                await ChooseSpecialtyAsync(doctor.SpecialtyId);
+                await ChooseDoctorAsync(doctor.Id);
+            }
+        }
+    }
+
+    private async Task ChooseSpecialtyAsync(Guid specialtyId)
+    {
+        _specialtyId = specialtyId;
+        _doctorId = null;
+        _days = null;
+        ResetTime();
+        var result = await Api.ListBookableDoctorsAsync(specialtyId, null);
+        _error = result.Error;
+        _doctors = result.Value ?? [];
+        if (_doctors.Count == 1) await ChooseDoctorAsync(_doctors[0].Id);
+    }
+
+    private async Task ChooseDoctorAsync(Guid doctorId)
+    {
+        _doctorId = doctorId;
+        _form.DoctorId = doctorId;
+        ResetTime();
+        await LoadDaysAsync();
+    }
+
+    private async Task LoadDaysAsync()
+    {
+        var result = await Api.GetAvailabilityAsync(_doctorId!.Value, null, Days);
+        _error = result.Error;
+        _days = result.Value?.Days ?? [];
+        _date ??= _days.FirstOrDefault(d => d.Slots.Count > 0)?.Date;
+    }
+
+    private void ChooseDate(DateOnly date)
+    {
+        _date = date;
+        _form.StartsAt = null;
+    }
+
+    private void ResetTime()
+    {
+        _date = null;
+        _form.StartsAt = null;
+    }
+
+    private async Task BookAsync()
+    {
+        _busy = true;
+        var result = await Api.BookAsync(_form);
+        _busy = false;
+        if (result.Succeeded)
+        {
+            _booked = result.Value;
+            _error = null;
+            return;
+        }
+
+        // Most often the slot was just taken: show why and refresh the times.
+        _error = result.Error;
+        _form.StartsAt = null;
+        await LoadDaysAsync();
+    }
+
+    private async Task StartOver()
+    {
+        _booked = null;
+        _form = new BookAppointmentRequest { DoctorId = _doctorId };
+        _date = null;
+        await LoadDaysAsync();
+    }
+}

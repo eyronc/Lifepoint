@@ -1,3 +1,4 @@
+using Lifepoint.Shared;
 using Lifepoint.Shared.Scheduling;
 using Lifepoint.Api.Infrastructure;
 using Lifepoint.Application;
@@ -15,7 +16,7 @@ builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddAuthorization();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(o => LifepointJson.Configure(o.JsonSerializerOptions));
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 

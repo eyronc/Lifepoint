@@ -13,17 +13,11 @@ namespace Lifepoint.IntegrationTests;
 /// Names are randomised per test because every test in the collection shares one database.
 /// </summary>
 [Collection(nameof(PostgresCollection))]
-public sealed class AdminDoctorsTests(PostgresFixture fx) : IAsyncLifetime
+public sealed class AdminDoctorsTests(PostgresFixture fx)
 {
-    private ServiceProvider _services = null!;
+    private Task<T> Send<T>(IRequest<T> request) => TestServices.SendAsync(fx.Services, request);
 
-    public async Task InitializeAsync() => _services = await TestServices.BuildAsync(fx);
-
-    public async Task DisposeAsync() => await _services.DisposeAsync();
-
-    private Task<T> Send<T>(IRequest<T> request) => TestServices.SendAsync(_services, request);
-
-    private Task<T> WithIdentity<T>(Func<IIdentityService, Task<T>> action) => TestServices.WithIdentityAsync(_services, action);
+    private Task<T> WithIdentity<T>(Func<IIdentityService, Task<T>> action) => TestServices.WithIdentityAsync(fx.Services, action);
 
     private static string Unique(string prefix) => $"{prefix}-{Guid.NewGuid():N}"[..(prefix.Length + 13)];
 

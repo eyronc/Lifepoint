@@ -8,8 +8,13 @@ public sealed class PatientProfile : Entity, IAuditable
 
     public PatientProfile(Guid userId, string fullName, DateOnly dateOfBirth)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
         UserId = userId;
+        UpdateDetails(fullName, dateOfBirth);
+    }
+
+    public void UpdateDetails(string fullName, DateOnly dateOfBirth)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
         FullName = fullName.Trim();
         DateOfBirth = dateOfBirth;
     }

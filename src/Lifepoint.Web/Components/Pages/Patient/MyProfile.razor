@@ -1,0 +1,95 @@
+@page "/profile"
+@attribute [Authorize(Roles = Roles.Patient)]
+@rendermode InteractiveServer
+@inject PortalApiClient Api
+
+<PageTitle>My profile · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <header class="adm-header">
+        <div>
+            <h1>My profile</h1>
+            <p>Your details and medical history. The history is encrypted when stored and only your care team sees it.</p>
+        </div>
+    </header>
+
+    @if (_notice is not null)
+    {
+        <p class="adm-alert adm-alert--success" role="status">@_notice</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_profile is not null)
+    {
+        <section class="adm-panel" aria-labelledby="profile-title">
+            <h2 id="profile-title">@_profile.Username · @_profile.Email</h2>
+            <EditForm @key="_form" Model="_form" OnValidSubmit="SaveAsync" novalidate>
+                <FluentValidationValidator />
+                <div class="adm-form-grid">
+                    <div class="adm-field">
+                        <label for="p-name">Full name</label>
+                        <InputText id="p-name" class="adm-input" @bind-Value="_form.FullName" autocomplete="name" />
+                        <ValidationMessage For="() => _form.FullName" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="p-dob">Date of birth</label>
+                        <InputDate id="p-dob" class="adm-input" @bind-Value="_form.DateOfBirth" />
+                        <ValidationMessage For="() => _form.DateOfBirth" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="p-phone">Phone</label>
+                        <InputText id="p-phone" type="tel" class="adm-input" @bind-Value="_form.PhoneNumber" autocomplete="tel" />
+                        <ValidationMessage For="() => _form.PhoneNumber" />
+                    </div>
+                </div>
+                <div class="adm-field pf-history">
+                    <label for="p-history">Medical history (allergies, conditions, current medicines)</label>
+                    <InputTextArea id="p-history" class="adm-input" rows="6" @bind-Value="_form.MedicalHistory" />
+                    <ValidationMessage For="() => _form.MedicalHistory" />
+                </div>
+                <div class="adm-form-actions">
+                    <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">Save profile</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+</div>
+
+@code {
+    private PatientProfileDto? _profile;
+    private UpdatePatientProfileRequest _form = new();
+    private bool _busy;
+    private string? _error, _notice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetMyProfileAsync();
+        _error = result.Error;
+        if (result.Value is { } p) Show(p);
+    }
+
+    private void Show(PatientProfileDto p)
+    {
+        _profile = p;
+        _form = new UpdatePatientProfileRequest
+        {
+            FullName = p.FullName,
+            DateOfBirth = p.DateOfBirth,
+            PhoneNumber = p.PhoneNumber,
+            MedicalHistory = p.MedicalHistory,
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var result = await Api.UpdateMyProfileAsync(_form);
+        _busy = false;
+        _error = result.Error;
+        _notice = result.Succeeded ? "Profile saved." : null;
+        if (result.Value is { } p) Show(p);
+    }
+}
