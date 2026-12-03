@@ -48,8 +48,9 @@ public static class DatabaseInitializer
             user = new ApplicationUser
             {
                 UserName = username,
-                Email = section["Email"] ?? $"{username}@lifepoint.local",
-                FullName = section["FullName"] ?? "Lifepoint Administrator",
+                // Blank counts as unset: deploy templates pass optional values as empty strings.
+                Email = NullIfBlank(section["Email"]) ?? $"{username}@lifepoint.local",
+                FullName = NullIfBlank(section["FullName"]) ?? "Lifepoint Administrator",
             };
             var created = await users.CreateAsync(user, password);
             if (!created.Succeeded)
@@ -64,4 +65,6 @@ public static class DatabaseInitializer
         if (!await users.IsInRoleAsync(user, Roles.Admin))
             await users.AddToRoleAsync(user, Roles.Admin);
     }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

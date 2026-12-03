@@ -145,3 +145,27 @@ public sealed class SecurityTests(PostgresFixture fx)
         }, o => o.WithStrictOrdering(), "the patient's own download is not logged");
     }
 }
+
+[Collection(nameof(PostgresCollection))]
+public sealed class SeedAdminTests(PostgresFixture fx)
+{
+    [Fact]
+    public async Task Blank_optional_seed_values_fall_back_instead_of_blocking_the_admin()
+    {
+        // What deploy/compose.yaml passes when SEED_ADMIN_EMAIL is left empty in deploy/.env.
+        var username = $"seed.{Guid.NewGuid():N}"[..20];
+        await using var services = await TestServices.BuildAsync(fx.ConnectionString, fx.CurrentUser, new Dictionary<string, string?>
+        {
+            ["SeedAdmin:Username"] = username,
+            ["SeedAdmin:Password"] = "Str0ngPassword",
+            ["SeedAdmin:Email"] = "",
+            ["SeedAdmin:FullName"] = " ",
+        });
+
+        var login = await TestServices.WithIdentityAsync(services, i => i.LoginAsync(username, "Str0ngPassword", default));
+
+        login.Succeeded.Should().BeTrue();
+        login.Value!.Roles.Should().Contain(Roles.Admin);
+        login.Value.FullName.Should().Be("Lifepoint Administrator");
+    }
+}
