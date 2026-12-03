@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request replaces its older run. Runs on main always finish, so every commit on main gets
-# a real result (a cancelled run would show as "failing" on the README badge).
+# A newer push to a pull request replaces its older run. Every push to main gets its own group (by commit), so no
+# main run is ever cancelled: within one group GitHub keeps only one waiting run and cancels the older waiting one,
+# even with cancel-in-progress off, which is what happened when several pull requests merged back to back.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
