@@ -1,0 +1,214 @@
+@page "/admin/specialties"
+@attribute [Authorize(Roles = Roles.Admin)]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject AdminApiClient Api
+
+<PageTitle>Specialties · Lifepoint Admin</PageTitle>
+
+<div class="adm-page">
+    <header class="adm-header">
+        <div>
+            <h1>Specialties</h1>
+            <p>The medical specialties doctors can be assigned to.</p>
+        </div>
+        @if (_form is null)
+        {
+            <button type="button" class="adm-btn adm-btn--primary" @onclick="StartAdd">+ Add specialty</button>
+        }
+    </header>
+
+    <AdminTabs />
+
+    @if (_form is not null)
+    {
+        <section class="adm-panel" aria-labelledby="specialty-form-title">
+            <h2 id="specialty-form-title">@(_editingId is null ? "Add specialty" : "Rename specialty")</h2>
+            @if (_formError is not null)
+            {
+                <p class="adm-alert adm-alert--error" role="alert">@_formError</p>
+            }
+            <EditForm @key="_form" Model="_form" OnValidSubmit="SaveAsync" novalidate>
+                <FluentValidationValidator />
+                <div class="adm-form-grid">
+                    <div class="adm-field">
+                        <label for="specialty-name">Name</label>
+                        <InputText id="specialty-name" class="adm-input" @bind-Value="_form.Name" autocomplete="off" />
+                        <ValidationMessage For="() => _form.Name" />
+                    </div>
+                </div>
+                <div class="adm-form-actions">
+                    <button type="button" class="adm-btn" @onclick="CancelForm" disabled="@_busy">Cancel</button>
+                    <button type="submit" class="adm-btn adm-btn--primary" disabled="@_busy">@(_editingId is null ? "Add specialty" : "Save changes")</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="adm-alert adm-alert--success" role="status">@_notice</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    <div class="adm-toolbar">
+        <div class="adm-search">
+            <label for="specialty-search" class="visually-hidden">Search specialties</label>
+            <input id="specialty-search" class="adm-input" type="search" placeholder="Search by name"
+                   value="@_search" @oninput="OnSearchInput" />
+        </div>
+        <label class="adm-check">
+            <input type="checkbox" checked="@_includeInactive" @onchange="OnIncludeInactiveChanged" />
+            Show inactive
+        </label>
+    </div>
+
+    <div class="adm-card">
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Doctors</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_items is null)
+                    {
+                        <tr><td colspan="4" class="adm-empty">Loading specialties…</td></tr>
+                    }
+                    else if (_items.Count == 0)
+                    {
+                        <tr><td colspan="4" class="adm-empty">@(string.IsNullOrWhiteSpace(_search) ? "No specialties yet. Add the first one." : $"No specialties match “{_search}”.")</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var s in _items)
+                        {
+                            <tr class="@(s.IsActive ? null : "is-inactive")">
+                                <td>@s.Name</td>
+                                <td class="adm-num">@s.DoctorCount</td>
+                                <td>
+                                    <span class="adm-badge @(s.IsActive ? "adm-badge--active" : "adm-badge--inactive")">@(s.IsActive ? "Active" : "Inactive")</span>
+                                </td>
+                                <td>
+                                    <div class="adm-table__actions">
+                                        @if (_confirmingId == s.Id)
+                                        {
+                                            <span class="adm-confirm">
+                                                Deactivate @s.Name?
+                                                <button type="button" class="adm-btn adm-btn--small adm-btn--danger" disabled="@_busy" @onclick="() => SetActiveAsync(s, false)">Deactivate</button>
+                                                <button type="button" class="adm-btn adm-btn--small" @onclick="() => _confirmingId = null">Keep</button>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="adm-btn adm-btn--small" @onclick="() => StartEdit(s)" aria-label="Rename @s.Name">Rename</button>
+                                            @if (s.IsActive)
+                                            {
+                                                <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _confirmingId = s.Id" aria-label="Deactivate @s.Name">Deactivate</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="adm-btn adm-btn--small" disabled="@_busy" @onclick="() => SetActiveAsync(s, true)" aria-label="Reactivate @s.Name">Reactivate</button>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<SpecialtyDto>? _items;
+    private string _search = "";
+    private bool _includeInactive;
+    private SaveSpecialtyRequest? _form;
+    private Guid? _editingId;
+    private Guid? _confirmingId;
+    private bool _busy;
+    private string? _error, _formError, _notice;
+    private readonly SearchDebouncer _debouncer = new();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.ListSpecialtiesAsync(_search, _includeInactive);
+        _error = result.Error;
+        _items = result.Value ?? [];
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? "";
+        _debouncer.Run(() => InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); }));
+    }
+
+    private async Task OnIncludeInactiveChanged(ChangeEventArgs e)
+    {
+        _includeInactive = e.Value is true;
+        await LoadAsync();
+    }
+
+    private void StartAdd()
+    {
+        _editingId = null;
+        _form = new SaveSpecialtyRequest();
+        _formError = _notice = null;
+    }
+
+    private void StartEdit(SpecialtyDto s)
+    {
+        _editingId = s.Id;
+        _form = new SaveSpecialtyRequest { Name = s.Name };
+        _formError = _notice = null;
+    }
+
+    private void CancelForm() => (_form, _editingId, _formError) = (null, null, null);
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var result = _editingId is { } id
+            ? await Api.RenameSpecialtyAsync(id, _form!)
+            : await Api.CreateSpecialtyAsync(_form!);
+        _busy = false;
+
+        if (!result.Succeeded)
+        {
+            _formError = result.Error;
+            return;
+        }
+
+        _notice = _editingId is null ? $"Added {result.Value!.Name}." : $"Renamed to {result.Value!.Name}.";
+        CancelForm();
+        await LoadAsync();
+    }
+
+    private async Task SetActiveAsync(SpecialtyDto s, bool active)
+    {
+        _busy = true;
+        var result = await Api.SetSpecialtyActiveAsync(s.Id, active);
+        _busy = false;
+        _confirmingId = null;
+
+        _error = result.Error;
+        _notice = result.Succeeded
+            ? active ? $"{s.Name} is active again." : $"{s.Name} is deactivated. It can't be given to new doctors."
+            : null;
+        if (result.Succeeded) await LoadAsync();
+    }
+
+    public void Dispose() => _debouncer.Dispose();
+}

@@ -16,3 +16,14 @@
 .lp-welcome__next {
     color: var(--lp-teal);
 }
+
+.lp-welcome__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.lp-welcome__links a {
+    text-decoration: none;
+}

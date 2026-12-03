@@ -33,11 +33,13 @@ var apiBaseUrl = builder.Configuration["services:api:https:0"]
     ?? builder.Configuration["services:api:http:0"]
     ?? builder.Configuration["Api:BaseUrl"]
     ?? throw new InvalidOperationException("Set Api:BaseUrl in appsettings or run through Lifepoint.AppHost.");
-builder.Services.AddHttpClient<LifepointApiClient>(c =>
+void ConfigureApi(HttpClient c)
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(15);
-});
+}
+builder.Services.AddHttpClient<LifepointApiClient>(ConfigureApi);
+builder.Services.AddHttpClient<AdminApiClient>(ConfigureApi);
 
 var app = builder.Build();
 

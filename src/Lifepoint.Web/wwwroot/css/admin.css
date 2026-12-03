@@ -1,0 +1,354 @@
+/* Admin portal (Doctors, Specialties). Built only from the --lp-* tokens in app.css. */
+
+.adm-page {
+    max-width: 72rem;
+    margin: 0 auto;
+}
+
+.adm-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.adm-header h1 {
+    margin: 0;
+    color: var(--lp-forest);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 600;
+}
+
+.adm-header p {
+    margin: 0.25rem 0 0;
+    color: var(--lp-teal);
+}
+
+.adm-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid var(--lp-mint-border);
+}
+
+.adm-tabs a {
+    padding: 0.6rem 1.1rem;
+    border-radius: 10px 10px 0 0;
+    color: var(--lp-forest);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.adm-tabs a:hover {
+    background: var(--lp-mint);
+}
+
+.adm-tabs a.active {
+    background: var(--lp-forest);
+    color: var(--lp-white);
+}
+
+.adm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.adm-search {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.adm-input,
+.adm-select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--lp-soft-shadow);
+    border-radius: 10px;
+    background: var(--lp-white);
+    color: var(--lp-ink);
+    font: 400 0.95rem var(--lp-font-input);
+}
+
+.adm-input:focus,
+.adm-select:focus {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 1px;
+    border-color: var(--lp-teal);
+}
+
+.adm-input[readonly] {
+    background: var(--lp-ice);
+    color: #3b4a54;
+}
+
+.adm-toolbar .adm-select {
+    width: auto;
+    min-width: 12rem;
+}
+
+.adm-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--lp-forest);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.adm-check input {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--lp-forest);
+}
+
+.adm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--lp-forest);
+    border-radius: 10px;
+    background: var(--lp-white);
+    color: var(--lp-forest);
+    font: 500 0.9rem var(--lp-font);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.adm-btn:hover:not(:disabled) {
+    background: var(--lp-mint);
+}
+
+.adm-btn:focus-visible {
+    outline: 2px solid var(--lp-teal);
+    outline-offset: 2px;
+}
+
+.adm-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.adm-btn--primary {
+    background: var(--lp-forest);
+    color: var(--lp-white);
+}
+
+.adm-btn--primary:hover:not(:disabled) {
+    background: #054c38;
+}
+
+.adm-btn--danger {
+    border-color: var(--lp-danger);
+    color: var(--lp-danger);
+}
+
+.adm-btn--danger:hover:not(:disabled) {
+    background: #fdecea;
+}
+
+.adm-btn--small {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.82rem;
+}
+
+.adm-card {
+    border: 1px solid var(--lp-mint-border);
+    border-radius: 18px;
+    background: var(--lp-white);
+    box-shadow: var(--lp-shadow);
+}
+
+/* position: relative keeps absolutely positioned children (the visually-hidden "Actions" header) inside the
+   scroll container; without it they escape and widen the whole page on phones. */
+.adm-table-wrap {
+    position: relative;
+    overflow-x: auto;
+}
+
+.adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.93rem;
+}
+
+.adm-table th {
+    padding: 0.8rem 1rem;
+    background: var(--lp-mint);
+    color: var(--lp-forest);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.adm-table th:first-child {
+    border-top-left-radius: 17px;
+}
+
+.adm-table th:last-child {
+    border-top-right-radius: 17px;
+}
+
+.adm-table td {
+    padding: 0.8rem 1rem;
+    border-top: 1px solid #e6eef0;
+    vertical-align: middle;
+}
+
+.adm-table tr.is-inactive td {
+    color: #5d6b72;
+}
+
+.adm-table__sub {
+    display: block;
+    color: #5d6b72;
+    font-size: 0.8rem;
+}
+
+.adm-table__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+
+.adm-num {
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-badge {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.adm-badge--active {
+    background: var(--lp-mint);
+    color: var(--lp-forest);
+}
+
+.adm-badge--inactive {
+    background: #eef1f3;
+    color: #5d6b72;
+}
+
+.adm-empty {
+    padding: 2.5rem 1rem;
+    color: #5d6b72;
+    text-align: center;
+}
+
+.adm-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    border-top: 1px solid #e6eef0;
+    color: #3b4a54;
+    font-size: 0.88rem;
+}
+
+.adm-pager__buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.adm-panel {
+    margin-bottom: 1.5rem;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid var(--lp-mint-border);
+    border-radius: 18px;
+    background: var(--lp-mint);
+    box-shadow: var(--lp-shadow);
+    animation: lp-rise 0.25s ease-out both;
+}
+
+.adm-panel h2 {
+    margin: 0 0 1rem;
+    color: var(--lp-forest);
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.adm-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.9rem 1.25rem;
+}
+
+.adm-field label {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--lp-forest);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.adm-field .validation-message {
+    margin-top: 0.25rem;
+    font-size: 0.82rem;
+}
+
+.adm-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+.adm-alert {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    white-space: pre-line;
+}
+
+.adm-alert--error {
+    border: 1px solid #f4b4ae;
+    background: #fdecea;
+    color: var(--lp-danger);
+}
+
+.adm-alert--success {
+    border: 1px solid var(--lp-mint-border);
+    background: var(--lp-mint);
+    color: var(--lp-forest);
+}
+
+.adm-confirm {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    color: var(--lp-danger);
+    font-size: 0.82rem;
+}
+
+@media (max-width: 40rem) {
+    .adm-toolbar .adm-select,
+    .adm-toolbar .adm-btn {
+        flex: 1 1 100%;
+    }
+
+    .adm-header .adm-btn {
+        width: 100%;
+    }
+}

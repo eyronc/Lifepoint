@@ -11,12 +11,8 @@ public sealed class DoctorProfile : Entity
 
     public DoctorProfile(Guid userId, string fullName, Guid specialtyId, string licenseNumber)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(licenseNumber);
         UserId = userId;
-        FullName = fullName.Trim();
-        SpecialtyId = specialtyId;
-        LicenseNumber = licenseNumber.Trim();
+        UpdateDetails(fullName, specialtyId, licenseNumber);
     }
 
     public Guid UserId { get; private set; }
@@ -24,6 +20,24 @@ public sealed class DoctorProfile : Entity
     public Guid SpecialtyId { get; private set; }
     public Specialty? Specialty { get; private set; }
     public string LicenseNumber { get; private set; } = null!;
+
+    /// <summary>Inactive doctors keep their history but can't sign in or take new bookings.</summary>
+    public bool IsActive { get; private set; } = true;
+
+    public void UpdateDetails(string fullName, Guid specialtyId, string licenseNumber)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(licenseNumber);
+        if (specialtyId == Guid.Empty)
+            throw new DomainException("A doctor needs a specialty.");
+        FullName = fullName.Trim();
+        SpecialtyId = specialtyId;
+        LicenseNumber = licenseNumber.Trim();
+    }
+
+    public void Deactivate() => IsActive = false;
+
+    public void Reactivate() => IsActive = true;
 
     public IReadOnlyCollection<WeeklyScheduleRule> Schedule => _schedule.AsReadOnly();
     public IReadOnlyCollection<LeaveBlock> Leave => _leave.AsReadOnly();

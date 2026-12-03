@@ -21,7 +21,9 @@ Lifepoint Medical Center is an all-in-one website for a hospital network. Patien
 | `/login` | Sign in (username + password) | Working end to end once the API and database run |
 | `/register` | Patient self-registration | Working end to end once the API and database run |
 | `/forgot-password` | Password reset request | Design only. The API has no reset-email endpoint yet, so the page says so instead of pretending a link was sent |
-| `/dashboard` | Signed-in placeholder (requires login) | The Patient, Doctor and Admin portals are the next build phase |
+| `/dashboard` | Signed-in landing (requires login). Admins get links to the admin tools | The Patient and Doctor portals are the next build phase |
+| `/admin/doctors` | Admin only: list, search (name, license, specialty), filter by specialty, add, edit, deactivate/reactivate doctors. Adding a doctor creates their Doctor sign-in account; deactivating locks it | Working end to end |
+| `/admin/specialties` | Admin only: list, search, add, rename, deactivate/reactivate specialties. An inactive specialty stays on existing doctors but can't be given to new ones | Working end to end |
 
 All pages are responsive (phone, tablet, laptop, large monitor) and animate in on navigation; animations are off for users who ask their OS for reduced motion.
 
@@ -37,6 +39,14 @@ All pages are responsive (phone, tablet, laptop, large monitor) and animate in o
 |---|---|---|
 | ![Register](docs/screenshots/register-desktop.png) | ![Forgot password](docs/screenshots/forgot-password-desktop.png) | ![Forgot password submitted](docs/screenshots/forgot-password-submitted.png) |
 
+| Admin: doctors | Admin: add a doctor | Admin: specialties |
+|---|---|---|
+| ![Admin doctors list](docs/screenshots/admin-doctors-desktop.png) | ![Add doctor form](docs/screenshots/admin-doctors-add-desktop.png) | ![Admin specialties list](docs/screenshots/admin-specialties-desktop.png) |
+
+| Admin: doctors (phone) | Admin: specialties (phone) |
+|---|---|
+| <img src="docs/screenshots/admin-doctors-mobile.png" alt="Admin doctors on a phone" width="260"> | <img src="docs/screenshots/admin-specialties-mobile.png" alt="Admin specialties on a phone" width="260"> |
+
 | Landing (phone) | Login (phone) | Register (phone) |
 |---|---|---|
 | <img src="docs/screenshots/landing-mobile.png" alt="Landing on a phone" width="260"> | <img src="docs/screenshots/login-mobile.png" alt="Login on a phone" width="260"> | <img src="docs/screenshots/register-mobile.png" alt="Register on a phone" width="260"> |
@@ -51,11 +61,11 @@ Screenshots are taken with headless Chrome against `dotnet run --project src/Lif
 | `src/Lifepoint.Domain` | Entities, value objects (`TimeSlot`), domain events, enums. No dependencies |
 | `src/Lifepoint.Application` | CQRS with MediatR, validation pipeline, service interfaces |
 | `src/Lifepoint.Infrastructure` | EF Core + Npgsql, ASP.NET Core Identity, JWT, Data Protection (PHI encryption), audit interceptor, migrations |
-| `src/Lifepoint.Api` | REST endpoints (`/api/auth/login`, `/api/auth/register`), JWT auth, `/health` |
-| `src/Lifepoint.Web` | Blazor Web App: `/` landing, `/login`, `/register`, `/forgot-password`, `/dashboard`, cookie session, design tokens in `wwwroot/app.css`, shared auth-card styles in `wwwroot/css/auth.css` |
+| `src/Lifepoint.Api` | REST endpoints (`/api/auth/*`, `/api/admin/doctors`, `/api/admin/specialties`), JWT auth with role checks, `/health` |
+| `src/Lifepoint.Web` | Blazor Web App: `/` landing, `/login`, `/register`, `/forgot-password`, `/dashboard`, `/admin/*`, cookie session, design tokens in `wwwroot/app.css`, shared auth-card styles in `wwwroot/css/auth.css`, admin styles in `wwwroot/css/admin.css` |
 | `src/Lifepoint.Shared` | DTOs and FluentValidation validators, used by both Web and API |
 | `tests/Lifepoint.UnitTests` | xUnit + NSubstitute + FluentAssertions |
-| `tests/Lifepoint.IntegrationTests` | Against local PostgreSQL (throwaway database per run): double-booking constraints, encryption, audit |
+| `tests/Lifepoint.IntegrationTests` | Against local PostgreSQL (throwaway database per run): double-booking constraints, encryption, audit, admin doctors/specialties through the real MediatR + Identity stack |
 
 Dependency direction: `Domain ← Application ← Infrastructure ← Api`, and `Shared ← Application, Web`. The Web project never talks to the database. It only calls the API.
 
@@ -86,6 +96,18 @@ Open http://localhost:5254. Every page renders fully. Submitting the login or re
    dotnet user-secrets set "ConnectionStrings:lifepointdb" "Host=localhost;Port=5432;Database=lifepoint;Username=postgres;Password=<yours>" --project src/Lifepoint.Api
    ```
    You don't need to create the `lifepoint` database. On its first start in Development, the API creates it, applies the migrations, and seeds the Patient, Doctor and Admin roles.
+
+### Admin account (Development)
+
+There is no public way to create an Admin. In Development the API creates one on startup from user-secrets, if it doesn't exist yet (it never changes an existing account's password):
+
+```bash
+dotnet user-secrets set "SeedAdmin:Username" "admin" --project src/Lifepoint.Api
+dotnet user-secrets set "SeedAdmin:Password" "<at least 10 chars, upper + lower + digit>" --project src/Lifepoint.Api
+dotnet user-secrets set "SeedAdmin:Email" "you@example.com" --project src/Lifepoint.Api   # optional
+```
+
+Sign in at `/login` with that account to reach `/admin/doctors` and `/admin/specialties`.
 
 ### Full stack, one command
 
@@ -122,6 +144,24 @@ In Development, the API generates a random key on every start, so tokens stop wo
 - **Double-booking protection** is enforced by PostgreSQL itself, using GiST exclusion constraints on `tstzrange("StartsAt","EndsAt",'[)')`, one per doctor (`EX_Appointments_Doctor_NoOverlap`) and one per patient (`EX_Appointments_Patient_NoOverlap`). Cancelled appointments don't count. A conflicting insert fails with SQLSTATE `23P01`. The constraints are added by raw SQL in `InitialCreate` and need the `btree_gist` extension, which the migration creates.
 - **PHI encryption:** `Patients.MedicalHistoryEncrypted` is encrypted with ASP.NET Core Data Protection (purpose `Lifepoint.PHI.v1`). The keys are stored in the `DataProtectionKeys` table, so **back up that table together with the data**. Without the keys, the ciphertext can never be decrypted.
 - **Audit trail:** every insert, update or delete of an `IAuditable` entity (patients, appointments, SOAP notes, prescriptions) writes a row to `AuditTrail` in the same transaction. The row records who made the change, what kind of change, which record, and the names of the changed fields (never their values). Auditing of reads is done in the query handlers, which are still to be built.
+
+## Admin API
+
+Every route needs a JWT with the `Admin` role (`401` without a token, `403` for other roles). Business-rule failures return `400` with a validation problem; unknown ids return `404`.
+
+| Method and route | Does |
+|---|---|
+| `GET /api/admin/specialties?search=&includeInactive=` | List specialties by name, with each one's doctor count |
+| `POST /api/admin/specialties` | Add (`{ "name" }`). Names are unique ignoring case |
+| `PUT /api/admin/specialties/{id}` | Rename |
+| `POST /api/admin/specialties/{id}/deactivate` · `/reactivate` | An inactive specialty can't be given to new doctors; existing doctors keep it |
+| `GET /api/admin/doctors?search=&specialtyId=&includeInactive=&page=&pageSize=` | Paged list (default 10, max 100). `search` matches name, license number or specialty, ignoring case |
+| `GET /api/admin/doctors/{id}` | One doctor |
+| `POST /api/admin/doctors` | Creates the doctor profile and a Doctor sign-in account in one transaction. License numbers are unique ignoring case |
+| `PUT /api/admin/doctors/{id}` | Edit name, email, specialty, license (not username or password) |
+| `POST /api/admin/doctors/{id}/deactivate` · `/reactivate` | Deactivating locks the doctor's account indefinitely, so they can't sign in; reactivating unlocks it |
+
+A token issued before a deactivation stays valid until it expires (`Jwt:LifetimeMinutes`), because API tokens aren't checked against the account on each request.
 
 ## Tests
 
