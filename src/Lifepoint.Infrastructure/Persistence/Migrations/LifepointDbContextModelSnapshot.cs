@@ -295,6 +295,9 @@ namespace Lifepoint.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int>("Line")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("PrescriptionId")
                         .HasColumnType("uuid");
 

@@ -48,6 +48,7 @@ public static class DependencyInjection
 
         AddJwt(services, config, isDevelopment);
         services.AddScoped<IIdentityService, IdentityService>();
+        services.AddSingleton<IPrescriptionDocument, Documents.PrescriptionDocument>();
         return services;
     }
 

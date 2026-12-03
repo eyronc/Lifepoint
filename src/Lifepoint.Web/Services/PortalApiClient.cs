@@ -1,5 +1,6 @@
 using Lifepoint.Shared.Admin;
 using Lifepoint.Shared.Booking;
+using Lifepoint.Shared.Clinical;
 using Lifepoint.Shared.FrontDesk;
 using Lifepoint.Shared.Scheduling;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -67,4 +68,29 @@ public sealed class PortalApiClient(HttpClient http, AuthenticationStateProvider
     /// <summary><paramref name="action"/> is "check-in", "cancel" or "no-show".</summary>
     public Task<ApiResult<AppointmentDto>> DeskActionAsync(Guid appointmentId, string action, CancellationToken ct = default) =>
         SendAsync<AppointmentDto>(HttpMethod.Post, $"api/frontdesk/appointments/{appointmentId}/{action}", null, ct);
+
+    public Task<ApiResult<IReadOnlyList<AppointmentDto>>> GetMyDayAsync(DateOnly? date, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<AppointmentDto>>(HttpMethod.Get, "api/doctor/day?" + Query(("date", date?.ToString("yyyy-MM-dd"))), null, ct);
+
+    public Task<ApiResult<ConsultationDto>> GetConsultationAsync(Guid appointmentId, CancellationToken ct = default) =>
+        SendAsync<ConsultationDto>(HttpMethod.Get, $"api/doctor/appointments/{appointmentId}", null, ct);
+
+    public Task<ApiResult<ConsultationDto>> StartVisitAsync(Guid appointmentId, CancellationToken ct = default) =>
+        SendAsync<ConsultationDto>(HttpMethod.Post, $"api/doctor/appointments/{appointmentId}/start", null, ct);
+
+    public Task<ApiResult<ConsultationDto>> SaveNoteAsync(Guid appointmentId, SaveSoapNoteRequest request, CancellationToken ct = default) =>
+        SendAsync<ConsultationDto>(HttpMethod.Put, $"api/doctor/appointments/{appointmentId}/note", request, ct);
+
+    public Task<ApiResult<ConsultationDto>> SavePrescriptionAsync(Guid appointmentId, SavePrescriptionRequest request, CancellationToken ct = default) =>
+        SendAsync<ConsultationDto>(HttpMethod.Put, $"api/doctor/appointments/{appointmentId}/prescription", request, ct);
+
+    public Task<ApiResult<ConsultationDto>> CompleteVisitAsync(Guid appointmentId, CancellationToken ct = default) =>
+        SendAsync<ConsultationDto>(HttpMethod.Post, $"api/doctor/appointments/{appointmentId}/complete", null, ct);
+
+    public Task<ApiResult<VisitSummaryDto>> GetMyVisitSummaryAsync(Guid appointmentId, CancellationToken ct = default) =>
+        SendAsync<VisitSummaryDto>(HttpMethod.Get, $"api/patient/appointments/{appointmentId}/summary", null, ct);
+
+    /// <summary>The official prescription PDF, through the patient or the doctor route of the API.</summary>
+    public Task<ApiResult<ApiFile>> DownloadPrescriptionAsync(Guid appointmentId, bool asDoctor, string token, CancellationToken ct = default) =>
+        DownloadAsync($"api/{(asDoctor ? "doctor" : "patient")}/appointments/{appointmentId}/prescription.pdf", token, ct);
 }

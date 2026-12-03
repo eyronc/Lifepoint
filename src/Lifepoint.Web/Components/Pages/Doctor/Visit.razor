@@ -1,0 +1,229 @@
+@page "/doctor/visits/{AppointmentId:guid}"
+@attribute [Authorize(Roles = Roles.Doctor)]
+@rendermode InteractiveServer
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>Visit · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <a class="adm-back" href="doctor">← My day</a>
+
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+    @if (_notice is not null)
+    {
+        <p class="adm-alert adm-alert--success" role="status">@_notice</p>
+    }
+
+    @if (_c is not null)
+    {
+        var a = _c.Appointment;
+        <header class="adm-header">
+            <div>
+                <h1>@_c.Patient.FullName</h1>
+                <p>@Clinic.DateTime(a.StartsAt) · @(a.Type == VisitType.Telemedicine ? "Video visit" : "Clinic visit") @(a.Reason is null ? "" : $"· {a.Reason}")</p>
+            </div>
+            <div class="vs-tags"><VisitTypeTag Type="a.Type" /><StatusBadge Status="a.Status" /></div>
+        </header>
+
+        <div class="dr-layout">
+            <aside class="dr-chart">
+                <section class="adm-card sch-block" aria-labelledby="chart-title">
+                    <h2 id="chart-title">Patient</h2>
+                    <ul class="sch-list">
+                        <li><strong>Age</strong> <span>@Age(_c.Patient.DateOfBirth) (born @_c.Patient.DateOfBirth.ToString("MMM d, yyyy"))</span></li>
+                        <li><strong>Phone</strong> <span>@(_c.Patient.PhoneNumber ?? "—")</span></li>
+                    </ul>
+                    <h3 class="dr-subtitle">Medical history</h3>
+                    <p class="dr-history">@(string.IsNullOrWhiteSpace(_c.Patient.MedicalHistory) ? "None recorded." : _c.Patient.MedicalHistory)</p>
+                </section>
+
+                <section class="adm-card sch-block" aria-labelledby="past-title">
+                    <h2 id="past-title">Earlier visits</h2>
+                    @if (_c.History.Count == 0)
+                    {
+                        <p class="adm-empty">First visit.</p>
+                    }
+                    else
+                    {
+                        <ul class="dr-past">
+                            @foreach (var h in _c.History)
+                            {
+                                <li>
+                                    <strong>@Clinic.Date(h.StartsAt) @h.StartsAt.Year</strong> <span class="adm-table__sub">@h.DoctorName · @h.SpecialtyName</span>
+                                    @if (h.Assessment is not null) { <p><em>Assessment:</em> @h.Assessment</p> }
+                                    @if (h.Plan is not null) { <p><em>Plan:</em> @h.Plan</p> }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </aside>
+
+            <div class="dr-work">
+                @if (a.Status == VisitStatus.Scheduled)
+                {
+                    <div class="adm-card adm-empty">
+                        @(a.Type == VisitType.Telemedicine
+                            ? "The patient hasn't joined the waiting room yet. This page shows them when they do (refresh My day)."
+                            : "The patient hasn't checked in at the front desk yet.")
+                    </div>
+                }
+                else if (a.Status == VisitStatus.CheckedIn)
+                {
+                    <section class="adm-panel">
+                        <h2>The patient is waiting</h2>
+                        <p>Start the visit to write notes and a prescription.</p>
+                        <div class="adm-form-actions">
+                            <button type="button" class="adm-btn adm-btn--primary" disabled="@_busy" @onclick="StartAsync">Start visit</button>
+                        </div>
+                    </section>
+                }
+
+                @if (a.Status is VisitStatus.InProgress or VisitStatus.Completed)
+                {
+                    var locked = a.Status == VisitStatus.Completed;
+                    <section class="adm-panel" aria-labelledby="soap-title">
+                        <h2 id="soap-title">Notes (SOAP)</h2>
+                        <EditForm @key="_note" Model="_note" OnValidSubmit="SaveNoteAsync" novalidate>
+                            <FluentValidationValidator />
+                            <div class="dr-soap">
+                                <div class="adm-field"><label for="s">Subjective: what the patient reports</label><InputTextArea id="s" class="adm-input" rows="3" @bind-Value="_note.Subjective" disabled="@locked" /></div>
+                                <div class="adm-field"><label for="o">Objective: examination, vitals, results</label><InputTextArea id="o" class="adm-input" rows="3" @bind-Value="_note.Objective" disabled="@locked" /></div>
+                                <div class="adm-field"><label for="as">Assessment: diagnosis</label><InputTextArea id="as" class="adm-input" rows="3" @bind-Value="_note.Assessment" disabled="@locked" /></div>
+                                <div class="adm-field"><label for="p">Plan: treatment and follow-up (the patient sees this)</label><InputTextArea id="p" class="adm-input" rows="3" @bind-Value="_note.Plan" disabled="@locked" /></div>
+                            </div>
+                            <ValidationSummary class="adm-alert adm-alert--error" />
+                            @if (!locked)
+                            {
+                                <div class="adm-form-actions"><button type="submit" class="adm-btn" disabled="@_busy">Save notes</button></div>
+                            }
+                        </EditForm>
+                    </section>
+
+                    <section class="adm-panel" aria-labelledby="rx-title">
+                        <h2 id="rx-title">Prescription</h2>
+                        <EditForm @key="_rx" Model="_rx" OnValidSubmit="SavePrescriptionAsync" novalidate>
+                            <FluentValidationValidator />
+                            <ValidationSummary class="adm-alert adm-alert--error" />
+                            @if (_rx.Items.Count == 0)
+                            {
+                                <p class="adm-empty">No medicines. @(locked ? "" : "Add one, or complete the visit without a prescription.")</p>
+                            }
+                            <div class="sch-rows">
+                                @foreach (var item in _rx.Items)
+                                {
+                                    var i = item;
+                                    <div class="dr-rx-row">
+                                        <div class="adm-field"><label>Medicine<InputText class="adm-input" @bind-Value="i.Drug" disabled="@locked" /></label></div>
+                                        <div class="adm-field"><label>Dosage<InputText class="adm-input" @bind-Value="i.Dosage" disabled="@locked" placeholder="500 mg" /></label></div>
+                                        <div class="adm-field"><label>How often<InputText class="adm-input" @bind-Value="i.Frequency" disabled="@locked" placeholder="3 times a day" /></label></div>
+                                        <div class="adm-field"><label>How long<InputText class="adm-input" @bind-Value="i.Duration" disabled="@locked" placeholder="7 days" /></label></div>
+                                        <div class="adm-field dr-rx-notes"><label>Instructions<InputText class="adm-input" @bind-Value="i.Instructions" disabled="@locked" placeholder="After meals" /></label></div>
+                                        @if (!locked)
+                                        {
+                                            <button type="button" class="adm-btn adm-btn--small adm-btn--danger" @onclick="() => _rx.Items.Remove(i)">Remove</button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="adm-form-actions">
+                                @if (!locked)
+                                {
+                                    <button type="button" class="adm-btn" @onclick="() => _rx.Items.Add(new PrescriptionItemInput())">+ Add medicine</button>
+                                    <button type="submit" class="adm-btn" disabled="@_busy">Save prescription</button>
+                                }
+                                else if (_c.Prescription is not null)
+                                {
+                                    <a class="adm-btn adm-btn--primary" href="files/prescriptions/@a.Id" target="_blank" rel="noopener">Download PDF</a>
+                                }
+                            </div>
+                        </EditForm>
+                    </section>
+
+                    @if (!locked)
+                    {
+                        <section class="adm-panel">
+                            <h2>Finish</h2>
+                            <p>Completing saves your notes and prescription as final and issues the prescription to the patient.</p>
+                            <div class="adm-form-actions">
+                                <button type="button" class="adm-btn adm-btn--primary" disabled="@_busy" @onclick="CompleteAsync">Save and complete visit</button>
+                            </div>
+                        </section>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid AppointmentId { get; set; }
+
+    private ConsultationDto? _c;
+    private SaveSoapNoteRequest _note = new();
+    private SavePrescriptionRequest _rx = new();
+    private bool _busy;
+    private string? _error, _notice;
+
+    protected override async Task OnInitializedAsync() => Show(await Api.GetConsultationAsync(AppointmentId));
+
+    private void Show(ApiResult<ConsultationDto> result)
+    {
+        _error = result.Error;
+        if (result.Value is not { } c) return;
+        _c = c;
+        _note = new SaveSoapNoteRequest
+        {
+            Subjective = c.Note?.Subjective ?? "",
+            Objective = c.Note?.Objective ?? "",
+            Assessment = c.Note?.Assessment ?? "",
+            Plan = c.Note?.Plan ?? "",
+        };
+        _rx = new SavePrescriptionRequest
+        {
+            Items = c.Prescription?.Items.Select(i => new PrescriptionItemInput
+            {
+                Drug = i.Drug, Dosage = i.Dosage, Frequency = i.Frequency, Duration = i.Duration, Instructions = i.Instructions,
+            }).ToList() ?? [],
+        };
+    }
+
+    private static int Age(DateOnly born)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var age = today.Year - born.Year;
+        return born > today.AddYears(-age) ? age - 1 : age;
+    }
+
+    private async Task RunAsync(Func<Task<ApiResult<ConsultationDto>>> call, string done)
+    {
+        _busy = true;
+        var result = await call();
+        _busy = false;
+        _notice = result.Succeeded ? done : null;
+        Show(result);
+        if (!result.Succeeded) _error = result.Error;
+    }
+
+    private Task StartAsync() => RunAsync(() => Api.StartVisitAsync(AppointmentId), "Visit started.");
+
+    private Task SaveNoteAsync() => RunAsync(() => Api.SaveNoteAsync(AppointmentId, _note), "Notes saved.");
+
+    private Task SavePrescriptionAsync() => RunAsync(() => Api.SavePrescriptionAsync(AppointmentId, _rx), "Prescription saved.");
+
+    private async Task CompleteAsync()
+    {
+        // Save what is on screen first, so nothing typed since the last save is lost.
+        _busy = true;
+        var note = await Api.SaveNoteAsync(AppointmentId, _note);
+        if (!note.Succeeded) { _busy = false; _error = note.Error; return; }
+        var rx = await Api.SavePrescriptionAsync(AppointmentId, _rx);
+        if (!rx.Succeeded) { _busy = false; _error = rx.Error; return; }
+        _busy = false;
+        await RunAsync(() => Api.CompleteVisitAsync(AppointmentId), "Visit completed. The patient can now download the prescription.");
+    }
+}

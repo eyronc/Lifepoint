@@ -1,0 +1,127 @@
+@page "/doctor"
+@attribute [Authorize(Roles = Roles.Doctor)]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject PortalApiClient Api
+@inject ClinicTime Clinic
+
+<PageTitle>My day · Lifepoint</PageTitle>
+
+<div class="adm-page">
+    <header class="adm-header">
+        <div>
+            <h1>My day</h1>
+            <p>Your visits in time order. Patients appear as <strong>waiting</strong> when they check in or join the video waiting room; this list refreshes every 15 seconds.</p>
+        </div>
+        <a class="adm-btn" href="doctor/schedule">My schedule</a>
+    </header>
+
+    <div class="adm-toolbar fd-datebar">
+        <button type="button" class="adm-btn adm-btn--small" @onclick="() => GoAsync(_date.AddDays(-1))" aria-label="Previous day">←</button>
+        <button type="button" class="adm-btn adm-btn--small" @onclick="() => GoAsync(Today)">Today</button>
+        <button type="button" class="adm-btn adm-btn--small" @onclick="() => GoAsync(_date.AddDays(1))" aria-label="Next day">→</button>
+        <strong class="fd-dayname">@ClinicFormat.LongDate(_date)</strong>
+    </div>
+
+    @if (_error is not null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert">@_error</p>
+    }
+
+    @if (_visits is null)
+    {
+        <p class="adm-empty">Loading…</p>
+    }
+    else if (_visits.Count == 0)
+    {
+        <div class="adm-card adm-empty">No visits on this day.</div>
+    }
+    else
+    {
+        @if (Waiting > 0)
+        {
+            <p class="adm-alert adm-alert--success" role="status">@Waiting @(Waiting == 1 ? "patient is" : "patients are") waiting.</p>
+        }
+        <ul class="vs-list">
+            @foreach (var a in _visits)
+            {
+                <li class="adm-card vs-item @(IsWaiting(a) ? "dr-waiting" : null)">
+                    <div class="vs-when">
+                        <strong>@Clinic.Time(a.StartsAt)</strong>
+                        <span class="adm-table__sub">until @Clinic.Time(a.EndsAt)</span>
+                    </div>
+                    <div class="vs-what">
+                        <strong>@a.PatientName</strong>
+                        @if (!string.IsNullOrWhiteSpace(a.Reason)) { <span class="vs-reason">@a.Reason</span> }
+                    </div>
+                    <div class="vs-tags">
+                        <VisitTypeTag Type="a.Type" />
+                        @if (IsWaiting(a)) { <span class="vs-badge vs-badge--checkedin">Waiting</span> }
+                        else { <StatusBadge Status="a.Status" /> }
+                    </div>
+                    <div class="adm-table__actions vs-actions">
+                        <a class="adm-btn adm-btn--small @(IsWaiting(a) || a.Status == VisitStatus.InProgress ? "adm-btn--primary" : null)" href="doctor/visits/@a.Id">
+                            @(a.Status == VisitStatus.InProgress ? "Continue" : IsWaiting(a) ? "See patient" : "Open")
+                        </a>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private DateOnly _date;
+    private IReadOnlyList<AppointmentDto>? _visits;
+    private string? _error;
+    private CancellationTokenSource? _refreshCts;
+
+    private DateOnly Today => Clinic.Today(DateTimeOffset.UtcNow);
+    private int Waiting => _visits?.Count(IsWaiting) ?? 0;
+
+    private static bool IsWaiting(AppointmentDto a) => a.Status == VisitStatus.CheckedIn;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _date = Today;
+        await LoadAsync();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        _refreshCts = new CancellationTokenSource();
+        _ = RefreshLoopAsync(_refreshCts.Token);
+    }
+
+    private async Task RefreshLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                await InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.GetMyDayAsync(_date);
+        _error = result.Error;
+        if (result.Value is { } v) _visits = v;
+    }
+
+    private async Task GoAsync(DateOnly date)
+    {
+        _date = date;
+        _visits = null;
+        await LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        _refreshCts?.Cancel();
+        _refreshCts?.Dispose();
+    }
+}
